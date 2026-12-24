@@ -1,0 +1,14 @@
+=== BROUILLON (aucune limite) ===
+$ python attaques/inonder.py http://localhost:8001/v1/predict admin 100
+100 requetes en 4.0 s
+  HTTP 200 : 100
+
+=== VERSION SECURISEE (limite 60/min) ===
+$ python attaques/inonder.py https://localhost:8443/v1/predict $CLE 100
+100 requetes en 2.2 s
+  HTTP 200 : 54
+  HTTP 429 : 46
+
+$ python appel.py POST https://localhost:8443/v1/predict --cle $CLE
+429 Too Many Requests
+{"detail":"trop de requetes, reessayez dans une minute"}

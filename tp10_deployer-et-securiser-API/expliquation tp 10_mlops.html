@@ -1,0 +1,335 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Déployer et sécuriser l'API</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout : une colonne de lecture (max 760px), 3 étapes numérotées, puis un tableau avant/après en 3 colonnes qui s'empile sur téléphone. */
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --ink: #0f1420;
+  --muted: #5b6474;
+  --line: #dde2ea;
+  --accent: #1f46c8;
+  --danger: #b3261e;
+  --danger-bg: #fdeceb;
+  --safe: #0b6e55;
+  --safe-bg: #e6f5f0;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1018;
+    --surface: #141a25;
+    --ink: #e9edf4;
+    --muted: #97a1b4;
+    --line: #253040;
+    --accent: #88a6ff;
+    --danger: #ff9a92;
+    --danger-bg: #2a1716;
+    --safe: #5fd6b2;
+    --safe-bg: #0f2521;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1018;
+  --surface: #141a25;
+  --ink: #e9edf4;
+  --muted: #97a1b4;
+  --line: #253040;
+  --accent: #88a6ff;
+  --danger: #ff9a92;
+  --danger-bg: #2a1716;
+  --safe: #5fd6b2;
+  --safe-bg: #0f2521;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0;
+}
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 56px;
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+h1 {
+  font-size: clamp(28px, 6vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  text-wrap: balance;
+  margin: 0 0 14px;
+}
+.lede {
+  font-size: 17px;
+  color: var(--muted);
+  margin: 0;
+  max-width: 58ch;
+}
+.rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 36px 0;
+}
+h2 {
+  font-size: 13px;
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 18px;
+}
+p { margin: 0 0 14px; }
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* ---- étapes ---- */
+.steps { display: grid; gap: 20px; }
+.step { display: grid; grid-template-columns: 34px 1fr; gap: 16px; align-items: start; }
+.num {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  background: var(--surface);
+}
+.step > div { min-width: 0; }
+.step h3 { font-size: 17px; font-weight: 600; margin: 5px 0 6px; letter-spacing: -0.01em; }
+.step p { margin: 0; color: var(--muted); }
+.step p strong { color: var(--ink); font-weight: 600; }
+
+/* ---- tableau avant / après ---- */
+.rows { display: grid; gap: 10px; }
+.head {
+  display: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 14px;
+}
+.row {
+  display: grid;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+}
+.row > div { min-width: 0; }
+.what { font-weight: 600; font-size: 15px; }
+.what span { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+.cell { font-size: 14px; display: flex; gap: 9px; align-items: baseline; }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; margin-top: 7px; }
+.ko { background: var(--danger-bg); border-radius: 6px; padding: 8px 10px; }
+.ok { background: var(--safe-bg); border-radius: 6px; padding: 8px 10px; }
+.ko .dot { background: var(--danger); }
+.ok .dot { background: var(--safe); }
+.tag {
+  display: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ko .tag { color: var(--danger); }
+.ok .tag { color: var(--safe); }
+@media (max-width: 639px) {
+  .tag { display: block; margin-bottom: 2px; }
+  .cell { display: block; }
+  .dot { display: none; }
+}
+@media (min-width: 640px) {
+  .head { display: grid; grid-template-columns: 1.05fr 1.35fr 1.35fr; gap: 10px; }
+  .row { grid-template-columns: 1.05fr 1.35fr 1.35fr; align-items: stretch; }
+  .ko, .ok { display: flex; }
+}
+
+/* ---- chiffres ---- */
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.fig { background: var(--surface); padding: 16px; }
+.fig b {
+  display: block;
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  margin-bottom: 5px;
+}
+.fig small { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; }
+
+/* ---- à retenir ---- */
+.keep { display: grid; gap: 14px; }
+.card {
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: 0 8px 8px 0;
+  padding: 16px 18px;
+}
+.card h3 { margin: 0 0 7px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+footer { margin-top: 40px; color: var(--muted); font-size: 13px; font-family: var(--mono); }
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">TP 10 · Déploiement d'applications intelligentes</p>
+  <h1>Déployer et sécuriser l'API de détection de fraude</h1>
+  <p class="lede">Un modèle de détection de fraude bancaire n'était qu'un fichier <code>model.pkl</code> sur le disque : inutilisable. On l'a transformé en service web, accéléré, puis attaqué pour vérifier chaque protection.</p>
+
+  <hr class="rule">
+
+  <h2>Ce qu'on a fait</h2>
+  <div class="steps">
+
+    <div class="step">
+      <div class="num">1</div>
+      <div>
+        <h3>Brancher le modèle sur le web</h3>
+        <p>Une API REST avec FastAPI. On envoie une transaction en JSON à <code>POST /v1/predict</code>, l'API répond une probabilité de fraude. Le dossier de référence donne toujours <strong>0.8899</strong>. Les mauvaises données sont refusées <strong>avant</strong> le modèle, grâce au schéma Pydantic : <code>nuit</code> doit valoir 0 ou 1, pas 7.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div>
+        <h3>Le rendre rapide</h3>
+        <p>Le modèle se chargeait à chaque requête. On le charge maintenant <strong>une seule fois au démarrage</strong> : 140,2 ms → 35,8 ms. Détail important : les 5 tests passaient dans les deux cas, parce qu'un test fonctionnel vérifie le résultat, pas la vitesse. Il faut un <strong>test de charge</strong> pour voir ça.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div>
+        <h3>L'attaquer, puis le protéger</h3>
+        <p>Deux versions de la même API — une non protégée, une protégée — et <strong>les mêmes 8 attaques</strong> lancées sur les deux : espionner le réseau, deviner la clé, fouiller l'image Docker, envoyer des données absurdes, inonder de requêtes, provoquer une erreur, écrire dans le conteneur, lire les journaux.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <hr class="rule">
+
+  <h2>Les 8 attaques, avant et après</h2>
+  <div class="head">
+    <div>Attaque</div><div>Version non protégée</div><div>Version protégée</div>
+  </div>
+  <div class="rows">
+
+    <div class="row">
+      <div class="what">Espionner le réseau <span>HTTPS</span></div>
+      <div class="cell ko"><span class="dot"></span><div><span class="tag">Non protégée</span>Clé et données client lues en clair</div></div>
+      <div class="cell ok"><span class="dot"></span><div><span class="tag">Protégée</span>Uniquement des octets chiffrés</div></div>
+    </div>
+
+    <div class="row">
+      <div class="what">Deviner la clé <span>Clé d'API</span></div>
+      <div class="cell ko"><span class="dot"></span><div><span class="tag">Non protégée</span>Clé <code>admin</code> trouvée en 11 essais</div></div>
+      <div class="cell ok"><span class="dot"></span><div><span class="tag">Protégée</span>14 essais, 14 refus (401)</div></div>
+    </div>
+
+    <div class="row">
+      <div class="what">Fouiller l'image Docker <span>Secrets</span></div>
+      <div class="cell ko"><span class="dot"></span><div><span class="tag">Non protégée</span>La clé secrète est dans l'image</div></div>
+      <div class="cell ok"><span class="dot"></span><div><span class="tag">Protégée</span>Aucune clé dans l'image ni l'historique</div></div>
+    </div>
+
+    <div class="row">
+      <div class="what">Envoyer <code>nuit = 7</code> <span>Validation</span></div>
+      <div class="cell ko"><span class="dot"></span><div><span class="tag">Non protégée</span>3 réponses 200 fausses + 3 plantages</div></div>
+      <div class="cell ok"><span class="dot"></span><div><span class="tag">Protégée</span>6 refus 422, avant le modèle</div></div>
+    </div>
+
+    <div class="row">
+      <div class="what">Inonder de requêtes <span>Limite de débit</span></div>
+      <div class="cell ko"><span class="dot"></span><div><span class="tag">Non protégée</span>100 requêtes acceptées sur 100</div></div>
+      <div class="cell ok"><span class="dot"></span><div><span class="tag">Protégée</span>Bloqué après 54 : erreur 429</div></div>
+    </div>
+
+    <div class="row">
+      <div class="what">Provoquer une erreur <span>Erreurs discrètes</span></div>
+      <div class="cell ko"><span class="dot"></span><div><span class="tag">Non protégée</span>Erreur 500 de 7578 caractères : chemins, code, bibliothèques</div></div>
+      <div class="cell ok"><span class="dot"></span><div><span class="tag">Protégée</span>422 de 151 caractères, aucune fuite</div></div>
+    </div>
+
+    <div class="row">
+      <div class="what">Écrire dans le conteneur <span>Sans privilèges</span></div>
+      <div class="cell ko"><span class="dot"></span><div><span class="tag">Non protégée</span><code>root</code> : un faux modèle a pu être déposé</div></div>
+      <div class="cell ok"><span class="dot"></span><div><span class="tag">Protégée</span>Utilisateur <code>app</code> : permission refusée</div></div>
+    </div>
+
+    <div class="row">
+      <div class="what">Lire les journaux <span>Journal</span></div>
+      <div class="cell ko"><span class="dot"></span><div><span class="tag">Non protégée</span>Clé d'API et dossier client journalisés</div></div>
+      <div class="cell ok"><span class="dot"></span><div><span class="tag">Protégée</span>Seulement id, version, probabilité, durée</div></div>
+    </div>
+
+  </div>
+
+  <hr class="rule">
+
+  <h2>Les chiffres</h2>
+  <div class="figs">
+    <div class="fig"><b>× 3,9</b><small>plus lent en rechargeant le modèle à chaque appel</small></div>
+    <div class="fig"><b>11</b><small>essais pour deviner la clé non protégée</small></div>
+    <div class="fig"><b>7578</b><small>caractères de code révélés par une erreur 500</small></div>
+    <div class="fig"><b>0.8899</b><small>probabilité de référence, identique à chaque étape</small></div>
+  </div>
+
+  <hr class="rule">
+
+  <h2>Ce qu'on en retient</h2>
+  <div class="keep">
+    <div class="card">
+      <h3>Une fausse réponse est plus dangereuse qu'un plantage</h3>
+      <p>Sans validation, <code>nuit = 7</code> donne une réponse 200 et une probabilité d'apparence normale — alors que le modèle n'a jamais vu cette valeur. L'erreur est silencieuse, et la banque décide dessus. Un refus franc vaut mieux qu'un résultat faux.</p>
+    </div>
+    <div class="card">
+      <h3>La sécurité se partage entre le code et le déploiement</h3>
+      <p>5 protections viennent du code (clé d'API, validation, limite de débit, erreurs discrètes, journal sans données personnelles) et 3 de la façon de déployer (HTTPS, secrets hors du dépôt et de l'image, conteneur sans privilèges). Un bon code mal déployé reste vulnérable.</p>
+    </div>
+    <div class="card">
+      <h3>Une protection se vérifie en attaquant</h3>
+      <p>Chacune des 8 pratiques a été confrontée à l'attaque qu'elle est censée arrêter. C'est la comparaison des deux versions qui prouve qu'elle sert à quelque chose, pas la ligne de code elle-même.</p>
+    </div>
+  </div>
+
+  <footer>EMSI 5<sup>e</sup> année · macOS, Python 3.14, FastAPI, Docker · 5 tests pytest : 5 passed</footer>
+
+</div>
+
+</body></html>

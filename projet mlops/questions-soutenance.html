@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche de révision soutenance</title>
+<meta name="claude:search" content="Fiche de révision pour une soutenance de projet MLOps sur la prévision des nuitées touristiques au Maroc. Contient 38 questions que le jury peut poser, chacune suivie d'une réponse courte à dire à l'oral, un glossaire des mots clés (MAPE, WAPE, persistance, dérive, fuite de données, alias, run, reproductibilité) et un tableau des sept outils avec le rôle de chacun. Une barre de recherche filtre les questions. Présentée comme des fiches numérotées regroupées par thème.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Fiches de révision : question en gras, réponse dessous ; une colonne, filtre en haut */
+:root{
+  --fond:#eef0f2;
+  --fiche:#ffffff;
+  --encre:#1b2330;
+  --douce:#5d6a7a;
+  --trait:#d4d9df;
+  --accent:#2f4f8f;
+  --accent-pale:#e4eaf5;
+  --chaud:#8a5200;
+  --chaud-pale:#f6ecdd;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --fond:#141a22;--fiche:#1c242f;--encre:#e9eef3;--douce:#9eacbb;--trait:#2e3a48;
+    --accent:#8fb3ef;--accent-pale:#1f2d44;--chaud:#e0ab5f;--chaud-pale:#33281a;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --fond:#141a22;--fiche:#1c242f;--encre:#e9eef3;--douce:#9eacbb;--trait:#2e3a48;
+  --accent:#8fb3ef;--accent-pale:#1f2d44;--chaud:#e0ab5f;--chaud-pale:#33281a;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fond);color:var(--encre);
+  font-family:"Public Sans",system-ui,-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.55}
+.page{max-width:50rem;margin:0 auto;padding:0 18px 72px}
+h1,h2{font-family:Newsreader,Georgia,serif;text-wrap:balance;line-height:1.15;margin:0}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+header{padding:44px 0 20px}
+.chapeau{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(1.9rem,5.5vw,2.7rem);font-weight:600;margin:.28em 0 .3em}
+header p{color:var(--douce);max-width:60ch;margin:0}
+
+.recherche{position:sticky;top:0;z-index:5;background:var(--fond);padding:14px 0 12px;border-bottom:1px solid var(--trait);margin-bottom:8px}
+.recherche label{display:block;font-size:.76rem;color:var(--douce);margin-bottom:5px;font-weight:500}
+.recherche input{width:100%;padding:10px 13px;font:inherit;font-size:.95rem;color:var(--encre);
+  background:var(--fiche);border:1px solid var(--trait);border-radius:4px}
+.recherche input::placeholder{color:var(--douce)}
+#compte{font-size:.76rem;color:var(--douce);margin-top:6px}
+
+h2{font-size:1.22rem;font-weight:600;margin:40px 0 4px;display:flex;align-items:baseline;gap:.55em}
+h2 .lettre{font-family:"JetBrains Mono",monospace;font-size:.75rem;font-weight:600;color:var(--accent);flex:none}
+.bloc>p.intro{font-size:.86rem;color:var(--douce);margin:0 0 14px;max-width:62ch}
+
+.q{background:var(--fiche);border:1px solid var(--trait);border-left:3px solid var(--accent);
+  border-radius:4px;padding:14px 16px;margin:10px 0}
+.q .dem{font-weight:700;font-size:.97rem;margin:0 0 7px;display:flex;gap:.6em;align-items:baseline}
+.q .dem .n{font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--accent);font-weight:600;flex:none;padding-top:.15em}
+.q .rep{margin:0;font-size:.92rem}
+.q .rep+.rep{margin-top:.5em}
+.q .astuce{margin:8px 0 0;font-size:.82rem;color:var(--douce);border-top:1px dashed var(--trait);padding-top:7px}
+.q .astuce b{color:var(--chaud);font-weight:600}
+.q.piege{border-left-color:var(--chaud)}
+.q code{background:var(--accent-pale);padding:1px 5px;border-radius:2px;font-size:.86em}
+.q.piege code{background:var(--chaud-pale)}
+strong.cle{color:var(--accent)}
+
+.scroll{overflow-x:auto;border:1px solid var(--trait);border-radius:4px;background:var(--fiche);margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:32rem}
+th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--trait);vertical-align:top}
+thead th{background:var(--accent-pale);font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;font-weight:700;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td code{background:var(--accent-pale);padding:1px 5px;border-radius:2px;font-size:.88em}
+td.mot{font-weight:600;white-space:nowrap}
+
+.vide{display:none;padding:26px 0;color:var(--douce);font-size:.9rem}
+.vide.on{display:block}
+footer{margin-top:52px;padding-top:18px;border-top:1px solid var(--trait);font-size:.8rem;color:var(--douce)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="chapeau">Soutenance · EMSI 5AISDR1</div>
+  <h1>Questions du jury et réponses à dire</h1>
+  <p>Projet MLOps « Prévision des nuitées touristiques au Maroc ». 38 questions probables, une réponse courte pour chacune, puis les mots clés et les outils. Les fiches orange sont les questions pièges.</p>
+</header>
+
+<div class="recherche">
+  <label for="f">Chercher un mot (MAPE, DVC, alias, dérive…)</label>
+  <input id="f" type="search" placeholder="Taper un mot pour filtrer les fiches" autocomplete="off">
+  <div id="compte">38 questions affichées</div>
+</div>
+
+<div id="vide" class="vide">Aucune fiche ne contient ce mot. Effacer la recherche pour tout revoir.</div>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">A</span> Le projet en général</h2>
+  <p class="intro">Les six premières questions tombent presque toujours. Les réponses doivent être prêtes au mot près.</p>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">01</span> Présentez votre projet en deux phrases.</p>
+    <p class="rep">Nous prévoyons le nombre de nuitées hôtelières de l'année suivante pour chaque destination touristique du Maroc, à partir des données publiques du Ministère du Tourisme de 2012 à 2020.</p>
+    <p class="rep">Le but du module n'est pas la performance du modèle : c'est la <strong class="cle">chaîne MLOps complète</strong> autour — versionner les données, rendre le pipeline reproductible, suivre les expériences, contrôler automatiquement la qualité et promouvoir un modèle.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">02</span> Quelles données utilisez-vous, et d'où viennent-elles ?</p>
+    <p class="rep">Deux tableaux Excel du Ministère du Tourisme publiés sur <code>data.gov.ma</code> sous licence ODbL : les nuitées par destination et la capacité en lits par destination, de 2012 à 2020.</p>
+    <p class="rep">Après fusion : <strong class="cle">12 destinations × 9 ans = 108 lignes</strong>, sans valeur manquante.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">03</span> Pourquoi 12 destinations et pas 13 ?</p>
+    <p class="rep">Ifrane figure dans le fichier des lits mais pas dans celui des nuitées. Sans historique de nuitées, on ne peut rien prévoir pour elle : elle est écartée volontairement.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">04</span> Que prédit exactement votre modèle ?</p>
+    <p class="rep">Pas un nombre de nuitées, mais la <strong class="cle">croissance d'une année sur l'autre, en logarithme</strong> : <code>log(nuitées N+1 / nuitées N)</code>.</p>
+    <p class="rep">Pourquoi : Marrakech fait 8,3 millions de nuitées, Meknès 250 000. En valeur absolue, les petites destinations seraient écrasées par les grandes. En croissance, toutes sont comparables.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">05</span> Comment avez-vous découpé les données ?</p>
+    <p class="rep">Par année, jamais au hasard : entraînement sur les années prédites <strong class="cle">2014 à 2018</strong> (60 lignes), test sur <strong class="cle">2019</strong> (12 lignes), surveillance sur <strong class="cle">2020</strong> (12 lignes).</p>
+    <p class="astuce"><b>Si on insiste :</b> un découpage au hasard aurait mis 2019 dans l'entraînement et 2017 dans le test — on apprendrait le futur pour prédire le passé. C'est de la fuite de données.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">06</span> Qui a fait quoi dans l'équipe ?</p>
+    <p class="rep">Houssam : les données — téléchargement, ingestion, variables, tests, versionnement DVC, exploration Orange. Hatim : les modèles — pipeline DVC, suivi MLflow, quality gate, registre, promotion. Saad : le service — API FastAPI, Docker, intégration continue, client KNIME.</p>
+  </div>
+</section>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">B</span> MLOps, DevOps, les étapes</h2>
+  <p class="intro">La partie théorique. Le jury veut entendre les mots exacts.</p>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">07</span> Qu'est-ce que le MLOps ?</p>
+    <p class="rep">C'est l'ensemble des pratiques qui font passer un modèle de machine learning d'un notebook à un service fiable, reproductible et surveillé en production.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">08</span> Quelle est la différence entre DevOps et MLOps ?</p>
+    <p class="rep">En DevOps, il y a <strong class="cle">deux choses</strong> qui changent : le code et la configuration. En MLOps il y en a <strong class="cle">quatre</strong> : le code, les données, le modèle et les paramètres.</p>
+    <p class="rep">Conséquences concrètes : il faut versionner les données (DVC), tracer les expériences (MLflow), et un test ne suffit pas — il faut un seuil de qualité métier. Et surtout un programme DevOps ne se dégrade pas tout seul, alors qu'un modèle, oui : le monde change, c'est la dérive. D'où la surveillance continue.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">09</span> Citez les étapes du cycle MLOps, et où elles sont dans votre projet.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Étape</th><th>Chez nous</th></tr></thead>
+        <tbody>
+          <tr><td>Collecte des données</td><td><code>telecharger.py</code> + DVC</td></tr>
+          <tr><td>Préparation / variables</td><td><code>ingerer.py</code>, <code>preparer.py</code>, <code>variables.py</code></td></tr>
+          <tr><td>Entraînement</td><td><code>entrainer.py</code> + MLflow</td></tr>
+          <tr><td>Évaluation</td><td><code>evaluer.py</code> — MAPE, WAPE</td></tr>
+          <tr><td>Validation</td><td><code>valider.py</code> — le quality gate</td></tr>
+          <tr><td>Déploiement</td><td>registre + alias <code>@production</code>, API FastAPI</td></tr>
+          <tr><td>Surveillance</td><td><code>mape_derive</code> sur 2020, route <code>/suivi</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">10</span> Quelles sont les caractéristiques d'un projet MLOps réussi ?</p>
+    <p class="rep"><strong class="cle">Reproductible</strong> : même commit, mêmes données, mêmes chiffres. <strong class="cle">Traçable</strong> : chaque modèle sait de quel code et de quelles données il vient. <strong class="cle">Automatisé</strong> : une commande rejoue tout. <strong class="cle">Contrôlé</strong> : un mauvais modèle est bloqué par une machine, pas par un humain. <strong class="cle">Surveillé</strong> : on mesure la dérive. <strong class="cle">Réversible</strong> : on peut revenir à la version précédente en une commande.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">11</span> Qu'est-ce que la reproductibilité, concrètement, chez vous ?</p>
+    <p class="rep">Nous avons cloné le dépôt sur une machine vierge, fait <code>dvc pull</code> puis <code>dvc repro</code> : nous avons obtenu les mêmes fichiers CSV octet pour octet et les mêmes métriques à la quatrième décimale.</p>
+  </div>
+</section>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">C</span> Git et DVC</h2>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">12</span> Pourquoi DVC alors que vous avez déjà Git ?</p>
+    <p class="rep">Git est fait pour du texte léger. Il n'efface jamais son historique : un fichier Excel ou un modèle de plusieurs mégaoctets y resterait pour toujours, et le dépôt deviendrait énorme et lent.</p>
+    <p class="rep">DVC met dans Git seulement une <strong class="cle">empreinte</strong> — un petit fichier <code>.dvc</code> de trois lignes — et stocke le vrai fichier ailleurs. Git reste léger, et on peut quand même revenir à la version exacte des données d'un commit donné.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">13</span> Qu'est-ce qu'il y a dans Git, et qu'est-ce qu'il y a dans DVC ?</p>
+    <p class="rep">Dans Git : le code, <code>params.yaml</code>, <code>dvc.yaml</code>, <code>dvc.lock</code>, les fichiers <code>.dvc</code> et les rapports JSON. Dans DVC : les fichiers Excel bruts, les CSV préparés et le modèle.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">14</span> Expliquez votre pipeline DVC.</p>
+    <p class="rep">Cinq étapes enchaînées, décrites dans <code>dvc.yaml</code> : <code>ingerer → preparer → entrainer → evaluer → valider</code>. Une seule commande les rejoue : <code>dvc repro</code>.</p>
+    <p class="rep">Chaque étape déclare ses dépendances, ses paramètres et ses sorties. DVC compare les empreintes et <strong class="cle">ne réexécute que ce qui a changé</strong> : si je modifie seulement le seuil de validation, il relance la dernière étape, pas l'entraînement.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">15</span> À quoi sert <code>dvc.lock</code> ?</p>
+    <p class="rep">C'est la photo de la dernière exécution réussie : pour chaque étape, l'empreinte de chaque dépendance et de chaque sortie. C'est ce fichier qui permet à DVC de savoir ce qui a changé, et c'est lui qui est versionné dans Git.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">16</span> Où sont stockées vos données ? C'est quoi un remote DVC ?</p>
+    <p class="rep">Un remote est l'endroit où DVC dépose les vrais fichiers. Le nôtre est un dossier Google Drive partagé entre les trois membres. <code>dvc push</code> y envoie, <code>dvc pull</code> en récupère.</p>
+  </div>
+</section>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">D</span> MLflow, registre, promotion</h2>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">17</span> À quoi sert MLflow ?</p>
+    <p class="rep">À garder une trace de chaque entraînement. Pour chaque <strong class="cle">run</strong>, il enregistre les paramètres, les métriques, le modèle lui-même et le commit Git du code. Sans lui, « le modèle de mardi était meilleur » est une phrase invérifiable.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">18</span> Quelle est la différence entre le suivi et le registre ?</p>
+    <p class="rep">Le <strong class="cle">suivi</strong> garde tout, y compris les essais ratés : c'est un carnet de laboratoire. Le <strong class="cle">registre</strong> ne contient que les modèles qui ont passé le contrôle qualité, numérotés en versions : c'est l'étagère officielle.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">19</span> Qu'est-ce qu'un alias <code>@staging</code> et <code>@production</code> ?</p>
+    <p class="rep">Une étiquette déplaçable posée sur une version. L'API ne demande jamais « la version 1 », elle demande <code>models:/prevision-nuitees@production</code>.</p>
+    <p class="rep">Avantage : pour changer le modèle servi, on <strong class="cle">déplace l'étiquette</strong> — pas besoin de modifier ni de redéployer l'API.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">20</span> Montrez un retour arrière.</p>
+    <p class="rep"><code>python src/promouvoir.py --version 1</code>. L'alias <code>@production</code> revient sur la version 1, et l'API sert à nouveau l'ancien modèle au prochain chargement.</p>
+    <p class="astuce"><b>Point fort à placer :</b> nous l'avons réellement utilisé, et pour une bonne raison — voir la question 31.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">21</span> Comment savez-vous quel code a produit un modèle donné ?</p>
+    <p class="rep">Chaque run MLflow porte une étiquette <code>commit_git</code>. Et <code>reports/run.json</code>, produit par l'étape d'entraînement, contient le <code>run_id</code> et l'URI du modèle : c'est le fil qui relie le pipeline DVC et MLflow.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">22</span> Pourquoi deux expériences MLflow ?</p>
+    <p class="rep"><code>tourisme-pipeline</code> contient les runs officiels, ceux du pipeline. <code>tourisme-exploration</code> contient la comparaison des quatre algorithmes. On ne mélange pas les essais de recherche avec l'historique officiel, et l'exploration n'écrit jamais dans le registre.</p>
+  </div>
+</section>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">E</span> Les modèles et les résultats</h2>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">23</span> Quels algorithmes avez-vous comparés, et qui gagne ?</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Modèle</th><th>MAPE</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td>persistance (référence)</td><td class="mono">0.0432</td><td>référence</td></tr>
+          <tr><td>ridge</td><td class="mono">0.0543</td><td>refusé</td></tr>
+          <tr><td>hist_gradient_boosting</td><td class="mono">0.0470</td><td>refusé</td></tr>
+          <tr><td><strong>foret_aleatoire</strong></td><td class="mono"><strong>0.0318</strong></td><td>accepté, en production</td></tr>
+          <tr><td>arbre_decision</td><td class="mono">0.0298</td><td>accepté, en staging</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="rep">Le modèle servi est la <strong class="cle">forêt aléatoire</strong>, avec 3,18 % d'erreur moyenne.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">24</span> Qu'est-ce que la persistance, et pourquoi cette référence ?</p>
+    <p class="rep">C'est la règle bête : « les nuitées de l'année prochaine seront celles de cette année ». Aucun apprentissage.</p>
+    <p class="rep">Elle sert de <strong class="cle">plancher de crédibilité</strong> : un modèle qui ne la bat pas ne sert à rien. Elle se trompe de 4,32 %, ce qui montre que le secteur était très régulier avant 2020.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">25</span> Qu'est-ce que la MAPE ? Et la WAPE ?</p>
+    <p class="rep">La <strong class="cle">MAPE</strong> est l'erreur moyenne en pourcentage : chaque destination compte pareil, Meknès comme Marrakech.</p>
+    <p class="rep">La <strong class="cle">WAPE</strong> pondère par le volume : elle mesure l'erreur en nuitées à l'échelle du pays. Nous donnons les deux parce qu'elles ne répondent pas à la même question.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">26</span> Quelles variables donnez-vous au modèle ?</p>
+    <p class="rep">Huit : <code>log_nuitees</code> (la taille), <code>croissance_1</code> et <code>croissance_2</code> (la tendance récente), <code>log_lits</code> et <code>croissance_lits</code> (la capacité et son évolution), <code>occupation</code> (nuitées ÷ lits × 365), <code>part_nationale</code> (le poids dans le pays), <code>croissance_nationale</code> (la conjoncture).</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">27</span> Comment évitez-vous la fuite de données ?</p>
+    <p class="rep">Trois garde-fous. Pour l'année N, aucune variable n'utilise une information postérieure à N. Un test <code>meme_suite</code> annule la variable quand une année manque, au lieu de calculer une croissance sur un trou. Et l'imputation des valeurs manquantes apprend sa médiane <strong class="cle">sur l'entraînement seul</strong>.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">28</span> Pourquoi un imputeur pour ridge et pas pour les arbres ?</p>
+    <p class="rep"><code>croissance_2</code> est vide 12 fois sur 60, parce qu'il faut deux années antérieures pour la calculer. Une régression refuse les valeurs manquantes : on les remplace par la médiane. Les arbres de scikit-learn les acceptent nativement.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">29</span> Et 2020 ? Pourquoi ne pas l'avoir enlevée ?</p>
+    <p class="rep">Parce qu'elle est le meilleur cas d'école de <strong class="cle">dérive</strong> qu'on puisse avoir. Elle n'entraîne rien et ne choisit rien, mais nous mesurons l'erreur dessus : <code>mape_derive</code> vaut 3,05, soit 305 %.</p>
+    <p class="rep">Ce chiffre ne bloque pas le quality gate : un modèle n'est pas mauvais parce que les frontières ont fermé. Il alerte, il ne condamne pas.</p>
+  </div>
+</section>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">F</span> Le quality gate</h2>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">30</span> Qu'est-ce que votre quality gate, et que fait-il ?</p>
+    <p class="rep">C'est <code>src/valider.py</code>, la dernière étape du pipeline. Il impose <strong class="cle">deux conditions, toutes les deux obligatoires</strong> : la MAPE doit être sous le seuil <code>seuil_max</code>, et elle doit être meilleure que celle de la persistance.</p>
+    <p class="rep">Si les deux passent : le modèle entre au registre avec l'alias <code>@staging</code>. Sinon le script sort avec <code>exit 1</code>, donc <code>dvc repro</code> échoue et rien n'est enregistré.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">31</span> Pourquoi avoir changé le seuil de 0,12 à 0,04 ?</p>
+    <p class="rep">Le 0,12 venait des données d'exemple de l'énoncé. Sur les vraies données, la persistance se trompe déjà de 4,32 % : un seuil à 12 % laissait passer n'importe quel modèle, il ne protégeait rien.</p>
+    <p class="rep">Nous l'avons placé juste au-dessus de notre meilleur modèle et en dessous de la référence, pour qu'il contraigne réellement. C'est une décision documentée dans le README, pas un bricolage.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">32</span> Pouvez-vous nous montrer un refus, là, maintenant ?</p>
+    <p class="rep">Oui. Je mets <code>seuil_max: 0.01</code> dans <code>params.yaml</code> et je relance <code>dvc repro</code> : il affiche <code>validation : REFUSE</code> puis <code>ERROR: failed to reproduce 'valider'</code>. Je remets 0.04 et tout repasse.</p>
+    <p class="astuce"><b>À préparer avant :</b> c'est la démonstration la plus convaincante de la soutenance. Avoir le fichier ouvert.</p>
+  </div>
+
+  <div class="q" data-q>
+    <p class="dem"><span class="n">33</span> Pourquoi <code>exit 1</code> plutôt qu'un simple message d'avertissement ?</p>
+    <p class="rep">Parce qu'un message, personne ne le lit. Un code de sortie non nul fait échouer la commande, et ferait donc échouer une chaîne d'intégration continue. C'est ce qui rend le contrôle réellement bloquant.</p>
+  </div>
+</section>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">G</span> Les questions pièges</h2>
+  <p class="intro">Celles où le jury cherche l'honnêteté plutôt que la performance. Les reconnaître est un point fort, pas une faiblesse.</p>
+
+  <div class="q piege" data-q>
+    <p class="dem"><span class="n">34</span> Deux de vos quatre modèles sont battus par une règle triviale. Votre projet ne sert donc à rien ?</p>
+    <p class="rep">C'est au contraire un résultat utile : entre 2012 et 2019 le tourisme marocain progressait de façon très régulière, environ 4 % par an, donc « comme l'année dernière » est déjà une bonne prévision. Si nous n'avions pas mesuré cette référence, nous aurions cru que 5 % d'erreur était un bon score.</p>
+    <p class="rep">La forêt aléatoire, elle, divise l'erreur par 1,36 par rapport à cette règle. Et c'est exactement le rôle du quality gate : il a refusé les deux modèles battus par la référence.</p>
+  </div>
+
+  <div class="q piege" data-q>
+    <p class="dem"><span class="n">35</span> Le modèle à 0,0298 est le meilleur. Pourquoi servez-vous celui à 0,0318 ?</p>
+    <p class="rep">Parce que le meilleur chiffre n'est pas le bon modèle. Le modèle à 0,0298 est un arbre de profondeur 2 : les 12 destinations de test tombent <strong class="cle">dans la même feuille</strong>, il prédit donc exactement la même croissance pour toutes.</p>
+    <p class="rep">Le classement des destinations devenait impossible, et le bulletin KNIME inutilisable. Nous avons ramené l'alias sur la forêt aléatoire. C'est un arbitrage métier contre la métrique.</p>
+    <p class="astuce"><b>Bonus :</b> l'écart 0,0298 contre 0,0318 sur 12 points de test n'est de toute façon pas statistiquement significatif.</p>
+  </div>
+
+  <div class="q piege" data-q>
+    <p class="dem"><span class="n">36</span> Vous avez choisi votre algorithme sur l'année de test. N'est-ce pas de la triche ?</p>
+    <p class="rep">C'est une limite réelle, et elle est écrite dans le README. Avec 108 lignes, nous n'avions pas la place d'un jeu de validation séparé en plus du test.</p>
+    <p class="rep">Ce que nous garantissons : <strong class="cle">2020 n'a jamais servi</strong> ni à entraîner ni à choisir. C'est notre seule année vraiment intouchée.</p>
+  </div>
+
+  <div class="q piege" data-q>
+    <p class="dem"><span class="n">37</span> Votre modèle classe-t-il correctement les destinations ?</p>
+    <p class="rep">Non, et nous l'avons mesuré : la corrélation entre croissance prévue et croissance réelle en 2019 est de <strong class="cle">0,03</strong>, c'est-à-dire nulle.</p>
+    <p class="rep">Les modèles captent la tendance moyenne du secteur, pas un signal propre à chaque destination. Le classement de la route <code>/classement</code> est donc indicatif, pas prédictif. C'est écrit dans le README.</p>
+  </div>
+
+  <div class="q piege" data-q>
+    <p class="dem"><span class="n">38</span> Dans votre simulation, ajouter des lits fait baisser la prévision. C'est un bug ?</p>
+    <p class="rep">Non. Le modèle a appris sur l'historique qu'une forte hausse de capacité accompagne une croissance des nuitées plus faible, parce que le taux d'occupation baisse mécaniquement.</p>
+    <p class="rep">C'est une <strong class="cle">corrélation apprise, pas une relation de cause à effet</strong>. Nous le signalons au lieu de le présenter comme un outil de décision d'investissement.</p>
+  </div>
+</section>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">H</span> Les mots clés à savoir définir</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Mot</th><th>Définition en une phrase</th></tr></thead>
+      <tbody>
+        <tr><td class="mot">MLOps</td><td>Les pratiques qui amènent un modèle du notebook à un service fiable, reproductible et surveillé.</td></tr>
+        <tr><td class="mot">Pipeline</td><td>Une suite d'étapes automatisées, rejouables par une seule commande.</td></tr>
+        <tr><td class="mot">Reproductibilité</td><td>Même code et mêmes données donnent exactement les mêmes résultats.</td></tr>
+        <tr><td class="mot">Empreinte (hash)</td><td>Une signature courte d'un fichier : si le fichier change d'un octet, elle change.</td></tr>
+        <tr><td class="mot">Remote DVC</td><td>L'espace de stockage où DVC dépose les gros fichiers, ici un dossier Drive partagé.</td></tr>
+        <tr><td class="mot">Run</td><td>Un entraînement enregistré dans MLflow, avec ses paramètres, ses métriques et son modèle.</td></tr>
+        <tr><td class="mot">Artefact</td><td>Un fichier produit par un run : le modèle, un graphique, un CSV de service.</td></tr>
+        <tr><td class="mot">Registre</td><td>L'étagère officielle des modèles validés, numérotés en versions.</td></tr>
+        <tr><td class="mot">Alias</td><td>Une étiquette déplaçable (<code>@staging</code>, <code>@production</code>) qui désigne la version servie.</td></tr>
+        <tr><td class="mot">Quality gate</td><td>Un contrôle automatique qui bloque l'enregistrement d'un modèle insuffisant.</td></tr>
+        <tr><td class="mot">Référence / baseline</td><td>Le modèle bête à battre ; ici la persistance.</td></tr>
+        <tr><td class="mot">Persistance</td><td>« L'année prochaine comme cette année » : prévision sans apprentissage.</td></tr>
+        <tr><td class="mot">MAPE</td><td>Erreur moyenne en pourcentage, chaque destination comptant pareil.</td></tr>
+        <tr><td class="mot">WAPE</td><td>Erreur en pourcentage pondérée par le volume de nuitées.</td></tr>
+        <tr><td class="mot">Dérive</td><td>La dégradation d'un modèle quand le monde change ; ici 2020.</td></tr>
+        <tr><td class="mot">Fuite de données</td><td>Utiliser pour prédire une information qu'on n'aurait pas eue au moment de la prédiction.</td></tr>
+        <tr><td class="mot">Hyperparamètre</td><td>Un réglage de l'algorithme fixé avant l'entraînement (profondeur d'un arbre, nombre d'arbres).</td></tr>
+        <tr><td class="mot">Imputation</td><td>Remplacer une valeur manquante, ici par la médiane apprise sur l'entraînement.</td></tr>
+        <tr><td class="mot">Surapprentissage</td><td>Un modèle qui apprend par cœur l'entraînement et se trompe sur des données neuves.</td></tr>
+        <tr><td class="mot">Retour arrière</td><td>Remettre en service la version précédente, ici en déplaçant un alias.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="bloc" data-bloc>
+  <h2><span class="lettre">I</span> Les sept outils, et la phrase à dire</h2>
+  <p class="intro">Si le jury demande « pourquoi cet outil et pas un autre », la troisième colonne est la réponse.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Outil</th><th>Rôle</th><th>Pourquoi celui-là</th></tr></thead>
+      <tbody>
+        <tr><td class="mot">Git</td><td>Code, paramètres, empreintes</td><td>Le standard du versionnement de code, mais incapable de gérer des fichiers lourds.</td></tr>
+        <tr><td class="mot">DVC</td><td>Données brutes, modèle, pipeline</td><td>Garde Git léger, et ne réexécute que les étapes dont une dépendance a changé.</td></tr>
+        <tr><td class="mot">Orange</td><td>Exploration visuelle</td><td>Voir la rupture de 2020 sans écrire de code, avant de modéliser.</td></tr>
+        <tr><td class="mot">MLflow</td><td>Suivi, registre, alias</td><td>Le seul outil qui relie une métrique, un modèle et un commit Git dans le même enregistrement.</td></tr>
+        <tr><td class="mot">FastAPI</td><td>Servir le modèle en HTTP</td><td>Validation des entrées et documentation OpenAPI automatiques.</td></tr>
+        <tr><td class="mot">Docker</td><td>Services mlflow et api</td><td>Le déploiement est identique sur nos trois machines et sur un serveur.</td></tr>
+        <tr><td class="mot">KNIME</td><td>Bulletin Excel métier</td><td>Un utilisateur non développeur consomme l'API et reçoit un fichier qu'il sait lire.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="q piege" data-q style="margin-top:16px">
+    <p class="dem"><span class="n">+</span> Pourquoi MLflow et pas simplement un fichier Excel de résultats ?</p>
+    <p class="rep">Un Excel ne garde ni le modèle entraîné, ni le commit du code, ni les paramètres exacts. Il dit qu'un modèle était meilleur, sans permettre de le retrouver ni de le réutiliser. MLflow garde les trois ensemble, et sert ensuite le modèle à l'API par un alias.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Fiche de révision — soutenance MLOps « Prévision des nuitées touristiques au Maroc », EMSI 5AISDR1. Tous les chiffres cités sont ceux du dépôt : MAPE 0.0318 en production, 0.0432 pour la persistance, seuil 0.04, 20 tests verts.</p>
+</footer>
+
+</div>
+<script>
+(function(){
+  var champ=document.getElementById('f'),
+      compte=document.getElementById('compte'),
+      vide=document.getElementById('vide'),
+      fiches=Array.prototype.slice.call(document.querySelectorAll('[data-q]')),
+      blocs=Array.prototype.slice.call(document.querySelectorAll('[data-bloc]')),
+      total=fiches.length;
+
+  fiches.forEach(function(f){ f.dataset.texte=(f.textContent||'').toLowerCase(); });
+
+  function filtrer(){
+    var q=champ.value.trim().toLowerCase(), vus=0;
+    fiches.forEach(function(f){
+      var ok=!q||f.dataset.texte.indexOf(q)!==-1;
+      f.style.display=ok?'':'none';
+      if(ok) vus++;
+    });
+    blocs.forEach(function(b){
+      var qs=b.querySelectorAll('[data-q]');
+      if(!qs.length){ b.style.display=q?'none':''; return; }
+      var un=Array.prototype.some.call(qs,function(f){return f.style.display!=='none';});
+      b.style.display=un?'':'none';
+    });
+    compte.textContent=q
+      ? vus+(vus===1?' question trouvée':' questions trouvées')+' sur '+total
+      : total+' questions affichées';
+    vide.classList.toggle('on',!!q&&vus===0);
+  }
+  champ.addEventListener('input',filtrer);
+  filtrer();
+})();
+</script>
+</body>
+</html>

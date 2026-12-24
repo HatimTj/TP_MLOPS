@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soutenance Hatim — Partie Modèles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Fiche de soutenance : colonne unique, blocs chronométrés, encadrés de commandes.
+   Palette reprise du graphique du projet : vert pétrole + ambre. */
+:root{
+  --papier:#f7f6f2;
+  --carte:#ffffff;
+  --encre:#1c211f;
+  --encre-doux:#5a635f;
+  --trait:#ddddd5;
+  --accent:#0d6b5c;
+  --ambre:#9a6508;
+  --refus:#a63a28;
+  --console:#19201e;
+  --console-texte:#dfe6e2;
+
+  --display:"Bitter",Georgia,"Times New Roman",serif;
+  --corps:"IBM Plex Sans",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --papier:#121614;
+    --carte:#1a201e;
+    --encre:#e9ede9;
+    --encre-doux:#9aa49f;
+    --trait:#2e3734;
+    --accent:#49b49c;
+    --ambre:#d9a441;
+    --refus:#e07a63;
+    --console:#0b0f0e;
+    --console-texte:#dfe6e2;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --papier:#121614;
+  --carte:#1a201e;
+  --encre:#e9ede9;
+  --encre-doux:#9aa49f;
+  --trait:#2e3734;
+  --accent:#49b49c;
+  --ambre:#d9a441;
+  --refus:#e07a63;
+  --console:#0b0f0e;
+  --console-texte:#dfe6e2;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--papier);color:var(--encre);
+  font-family:var(--corps);font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.page{max-width:860px;margin:0 auto;padding:40px 20px 80px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:2rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.3rem;font-weight:700;margin:0 0 4px}
+h3{font-size:1.02rem;font-weight:700;margin:0}
+p{margin:0 0 12px}
+a{color:var(--accent)}
+
+/* en-tête */
+header{border-bottom:3px solid var(--encre);padding-bottom:20px;margin-bottom:28px}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--encre-doux);margin:0 0 10px}
+.sous{color:var(--encre-doux);margin:10px 0 0;max-width:62ch}
+.faits{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.fait{font-family:var(--mono);font-size:.76rem;border:1px solid var(--trait);background:var(--carte);
+  border-radius:3px;padding:4px 9px;font-variant-numeric:tabular-nums}
+.fait b{color:var(--accent);font-weight:600}
+
+/* chrono */
+.chrono{display:flex;gap:3px;margin:22px 0 6px}
+.chrono div{height:34px;border-radius:3px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:.7rem;font-weight:600;color:#fff;min-width:0;overflow:hidden;white-space:nowrap}
+.c1{flex:30;background:#6d7a76}.c2{flex:60;background:var(--accent)}
+.c3{flex:60;background:var(--refus)}.c4{flex:45;background:var(--ambre)}
+.c5{flex:45;background:#3c5a74}
+.chrono-leg{font-family:var(--mono);font-size:.72rem;color:var(--encre-doux);
+  display:flex;justify-content:space-between}
+
+/* sections */
+section{margin:40px 0 0}
+.titre-rang{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--trait);
+  padding-bottom:8px;margin-bottom:20px}
+.rang{font-family:var(--mono);font-size:.76rem;font-weight:600;color:var(--accent);
+  border:1px solid var(--accent);border-radius:3px;padding:2px 7px;flex:none}
+
+/* blocs de démo */
+.bloc{background:var(--carte);border:1px solid var(--trait);border-radius:6px;
+  padding:18px 20px;margin:0 0 16px;border-left:4px solid var(--accent)}
+.bloc.refus{border-left-color:var(--refus)}
+.bloc.ambre{border-left-color:var(--ambre)}
+.bloc.bleu{border-left-color:#3c5a74}
+.bloc.gris{border-left-color:#6d7a76}
+.tete{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.temps{font-family:var(--mono);font-size:.78rem;font-weight:600;color:var(--encre-doux);
+  font-variant-numeric:tabular-nums;flex:none}
+.dire{border-left:2px solid var(--trait);padding-left:12px;margin:12px 0;color:var(--encre);font-style:italic}
+.dire::before{content:"Je dis : ";font-style:normal;font-weight:600;font-size:.78rem;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--encre-doux);display:block;margin-bottom:3px}
+.pourquoi{font-size:.9rem;color:var(--encre-doux);margin:10px 0 0}
+
+/* console */
+pre{margin:12px 0;background:var(--console);color:var(--console-texte);border-radius:5px;
+  padding:13px 15px;overflow-x:auto;font-family:var(--mono);font-size:.78rem;line-height:1.55}
+pre b{color:#7fd3bd;font-weight:600}
+pre .ko{color:#ff9b85}
+pre .ok{color:#8fd9a8}
+pre .cm{color:#8a948f}
+code{font-family:var(--mono);font-size:.84em;background:var(--papier);
+  border:1px solid var(--trait);border-radius:3px;padding:1px 5px}
+.bloc code,td code,li code{background:var(--papier)}
+
+/* tableaux */
+.tab{overflow-x:auto;margin:14px 0;border:1px solid var(--trait);border-radius:6px;background:var(--carte)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:460px}
+th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--trait);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--encre-doux);font-weight:600;background:var(--papier)}
+tr:last-child td{border-bottom:none}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gagne{color:var(--accent);font-weight:600}
+.perd{color:var(--refus)}
+
+/* listes */
+ol.etapes{list-style:none;counter-reset:e;padding:0;margin:0}
+ol.etapes li{counter-increment:e;position:relative;padding:0 0 14px 42px;margin:0}
+ol.etapes li::before{content:counter(e);position:absolute;left:0;top:1px;width:26px;height:26px;
+  border-radius:50%;background:var(--accent);color:#fff;font-family:var(--mono);font-size:.78rem;
+  font-weight:600;display:flex;align-items:center;justify-content:center}
+ul.puces{margin:0 0 12px;padding-left:20px}
+ul.puces li{margin-bottom:7px}
+
+/* questions */
+.qr{background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:15px 18px;margin-bottom:11px}
+.q{font-family:var(--display);font-weight:700;font-size:1rem;margin:0 0 8px;color:var(--encre)}
+.q::before{content:"Q";font-family:var(--mono);font-size:.7rem;color:var(--accent);
+  border:1px solid var(--accent);border-radius:3px;padding:1px 5px;margin-right:9px;vertical-align:2px}
+.r{margin:0;font-size:.94rem}
+.r strong{color:var(--accent)}
+
+/* encart */
+.encart{background:var(--carte);border:1px solid var(--ambre);border-left:4px solid var(--ambre);
+  border-radius:6px;padding:15px 18px;margin:16px 0;font-size:.93rem}
+.encart h3{margin-bottom:6px;color:var(--ambre)}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.mini{background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:13px 15px}
+.mini h3{font-size:.95rem;margin-bottom:5px}
+.mini p{font-size:.88rem;color:var(--encre-doux);margin:0}
+footer{margin-top:50px;padding-top:18px;border-top:1px solid var(--trait);
+  font-size:.82rem;color:var(--encre-doux)}
+@media (max-width:520px){
+  .page{padding:26px 16px 60px}
+  h1{font-size:1.55rem}
+  .chrono div{font-size:.6rem}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <p class="eyebrow">EMSI 5AISDR1 · Déploiement d'applications intelligentes · MLOps</p>
+  <h1>Soutenance — Partie 2 : modèles, pipeline et quality gate</h1>
+  <p class="sous">Nuitées Maroc. Prévoir les nuitées hôtelières de l'année N+1 par destination, à partir
+  des données du Ministère du Tourisme. Mes 4 minutes : montrer que le pipeline est reproductible,
+  qu'un mauvais modèle est bloqué automatiquement, et que la mise en production reste une décision humaine.</p>
+  <div class="faits">
+    <span class="fait">12 destinations · <b>108 lignes</b></span>
+    <span class="fait">train 60 · test 12 · suivi 12</span>
+    <span class="fait">MAPE modèle <b>0.0318</b></span>
+    <span class="fait">MAPE persistance <b>0.0432</b></span>
+    <span class="fait">2 versions au registre</span>
+    <span class="fait">20 tests verts</span>
+  </div>
+
+  <div class="chrono">
+    <div class="c1">0:30 pitch</div>
+    <div class="c2">1:00 pipeline</div>
+    <div class="c3">1:00 refus</div>
+    <div class="c4">0:45 MLflow</div>
+    <div class="c5">0:45 rollback</div>
+  </div>
+  <div class="chrono-leg"><span>0:00</span><span>2:00</span><span>4:00</span></div>
+</header>
+
+<!-- ===================== AVANT ===================== -->
+<section>
+  <div class="titre-rang"><span class="rang">AVANT</span><h2>À préparer 10 minutes avant de passer</h2></div>
+
+  <p>Deux terminaux et un navigateur. Le serveur MLflow doit rester allumé pendant toute la démonstration :
+  si tu le fermes, toutes les commandes répondent <code>Serveur MLflow injoignable</code>.</p>
+
+  <p><strong>Terminal 1</strong> — le serveur, à laisser ouvert et à ne plus toucher :</p>
+<pre><span class="cm"># toujours ces deux lignes d'abord, sinon "command not found"</span>
+cd "/Users/oussamatj/Desktop/emsi 5 éme/déploiement app inteligent/projet mlops/tourisme-maroc"
+source .venv/bin/activate
+
+mlflow server --host 127.0.0.1 --port 5000 \
+  --backend-store-uri sqlite:///mlflow_data/mlflow.db \
+  --artifacts-destination ./mlflow_data/mlartifacts</pre>
+
+  <p><strong>Terminal 2</strong> — celui où tu tapes pendant la démo :</p>
+<pre>cd "/Users/oussamatj/Desktop/emsi 5 éme/déploiement app inteligent/projet mlops/tourisme-maroc"
+source .venv/bin/activate</pre>
+
+  <p><strong>Navigateur</strong> : <code>http://127.0.0.1:5000</code>, onglet déjà ouvert sur l'expérience
+  <code>tourisme-pipeline</code>.</p>
+
+  <p><strong>Vérification de départ</strong> — les trois doivent être vrais :</p>
+<pre>git status          <span class="cm">→</span> <span class="ok">rien à valider, la copie de travail est propre</span>
+dvc status          <span class="cm">→</span> <span class="ok">Data and pipelines are up to date.</span>
+python src/promouvoir.py --etat
+                    <span class="cm">→</span> version 1 ... alias <span class="ok">['production']</span>
+                       version 2 ... alias ['staging']</pre>
+
+  <div class="encart">
+    <h3>Si quelque chose part de travers pendant la démo</h3>
+    <p>Une seule commande remet tout en ordre : <code>git checkout params.yaml</code> puis
+    <code>dvc repro</code>. Et si le jury voit <code>ERROR: failed to reproduce 'valider'</code>
+    au mauvais moment, ce n'est pas une panne : c'est ton quality gate qui refuse un modèle. Dis-le calmement,
+    c'est justement ce que tu viens démontrer.</p>
+  </div>
+</section>
+
+<!-- ===================== DÉROULÉ ===================== -->
+<section>
+  <div class="titre-rang"><span class="rang">DÉMO</span><h2>Le déroulé, minute par minute</h2></div>
+
+  <div class="bloc gris">
+    <div class="tete"><span class="temps">0:00 → 0:30</span><h3>Ce que fait ma partie</h3></div>
+    <p class="dire">Houssam a produit une table propre : 12 destinations, 9 ans, 108 lignes. Ma partie
+    transforme ces données en un modèle validé et publié. Trois promesses : le pipeline est reproductible,
+    un modèle insuffisant est bloqué automatiquement, et la mise en production reste une décision humaine.</p>
+    <p class="pourquoi">Ne montre rien à l'écran pendant ces 30 secondes. Regarde le jury, annonce ton plan,
+    puis passe au terminal. Les trois promesses sont exactement les trois démonstrations qui suivent.</p>
+  </div>
+
+  <div class="bloc">
+    <div class="tete"><span class="temps">0:30 → 1:30</span><h3>Le pipeline et son cache</h3></div>
+<pre>dvc dag</pre>
+<pre>ingerer → preparer → entrainer → evaluer → valider</pre>
+    <p class="dire">Cinq étapes. Je ne les ai jamais ordonnées à la main : DVC a déduit l'enchaînement
+    à partir de ce que chaque étape consomme et produit.</p>
+<pre>dvc repro</pre>
+<pre>Stage 'ingerer' didn't change, skipping
+Stage 'preparer' didn't change, skipping
+Stage 'entrainer' didn't change, skipping
+Stage 'evaluer' didn't change, skipping
+Stage 'valider' didn't change, skipping
+<span class="ok">Data and pipelines are up to date.</span></pre>
+    <p class="dire">Rien ne tourne. DVC compare l'empreinte de chaque dépendance ; comme rien n'a changé,
+    il ne recalcule rien. C'est ce qui rend le projet reproductible : sur un clone neuf, les mêmes données
+    et le même code redonnent exactement les mêmes chiffres.</p>
+    <p class="pourquoi">Prépare la réponse : « et si je change quelque chose ? » → tu changes un seuil,
+    DVC ne relance que l'étape <code>valider</code>, pas le réentraînement. C'est la démonstration suivante.</p>
+  </div>
+
+  <div class="bloc refus">
+    <div class="tete"><span class="temps">1:30 → 2:30</span><h3>Le quality gate refuse</h3></div>
+    <p>Ouvre <code>params.yaml</code>, change une seule ligne sous <code>validation:</code> :
+    <code>seuil_max: 0.04</code> devient <code>seuil_max: 0.01</code>. Puis :</p>
+<pre>dvc repro</pre>
+<pre>Stage 'entrainer' didn't change, skipping
+Stage 'evaluer' didn't change, skipping
+Running stage 'valider':
+&gt; python src/valider.py
+<span class="ko">validation : REFUSE -&gt; mape 0.0298 &gt; seuil 0.01</span>
+<span class="ko">ERROR: failed to reproduce 'valider': failed to run: python src/valider.py, exited with 1</span></pre>
+    <p class="dire">Deux choses importantes ici. D'abord, DVC n'a relancé que la validation : le modèle
+    n'a pas été réentraîné, parce que seule la section <code>validation</code> des paramètres a changé.
+    Ensuite, le script sort avec le code 1, donc le pipeline s'arrête. Un modèle refusé ne peut pas
+    physiquement atteindre le registre.</p>
+    <p>Remets <code>0.04</code> et relance :</p>
+<pre>dvc repro</pre>
+<pre><span class="ok">validation : ACCEPTE (mape 0.0298, persistance 0.0432) -&gt; version 2 @staging</span></pre>
+    <p class="dire">Le gate a deux conditions, et les deux sont obligatoires : l'erreur doit passer sous
+    le seuil, et elle doit être inférieure à celle de la persistance, c'est-à-dire la règle qui dit
+    « l'année prochaine sera comme cette année ». Sans cette seconde condition, j'aurais pu déployer
+    un modèle précis mais inutile.</p>
+    <p class="pourquoi">C'est ton moment le plus fort. Prends ton temps sur la phrase « un modèle refusé
+    ne peut pas physiquement atteindre le registre ».</p>
+  </div>
+
+  <div class="bloc ambre">
+    <div class="tete"><span class="temps">2:30 → 3:15</span><h3>MLflow : comparaison et registre</h3></div>
+    <p>Passe au navigateur. Expérience <code>tourisme-exploration</code>, coche les 4 runs, bouton
+    <strong>Compare</strong>.</p>
+    <div class="tab"><table>
+      <thead><tr><th>Modèle</th><th>MAPE</th><th>WAPE</th><th>Verdict du gate</th></tr></thead>
+      <tbody>
+        <tr><td>persistance (référence)</td><td class="num">0.0432</td><td class="num">0.0445</td><td>—</td></tr>
+        <tr><td>ridge</td><td class="num">0.0543</td><td class="num">0.0440</td><td class="perd">refusé</td></tr>
+        <tr><td>hist_gradient_boosting</td><td class="num">0.0470</td><td class="num">0.0342</td><td class="perd">refusé</td></tr>
+        <tr><td>foret_aleatoire <b>(v1, en production)</b></td><td class="num gagne">0.0318</td><td class="num">0.0184</td><td class="gagne">accepté</td></tr>
+        <tr><td>arbre_decision (v2, staging)</td><td class="num">0.0298</td><td class="num">0.0209</td><td class="gagne">accepté</td></tr>
+      </tbody>
+    </table></div>
+    <p class="dire">Quatre algorithmes comparés, tous dans la même expérience, avec leurs paramètres et
+    leurs durées. Deux sur quatre sont battus par la règle triviale. C'est un résultat honnête : entre 2012
+    et 2019, le tourisme marocain progressait très régulièrement, donc « l'année prochaine comme cette
+    année » est déjà une bonne prévision.</p>
+    <p>Puis onglet <strong>Models</strong> → <code>prevision-nuitees</code> : deux versions, les alias
+    <code>@production</code> et <code>@staging</code>.</p>
+    <p class="pourquoi">Montre aussi un run de <code>tourisme-pipeline</code> : le tag <code>commit_git</code>.
+    Il relie le modèle à la version exacte du code qui l'a produit.</p>
+  </div>
+
+  <div class="bloc bleu">
+    <div class="tete"><span class="temps">3:15 → 4:00</span><h3>Promotion et retour arrière</h3></div>
+<pre>python src/promouvoir.py --etat</pre>
+<pre>version 1 | MAPE 0.0318 | foret_aleatoire | alias <span class="ok">['production']</span>
+version 2 | MAPE 0.0298 | arbre_decision  | alias ['staging']</pre>
+    <p class="dire">Le gate pose <code>@staging</code> tout seul : « ce modèle a réussi l'examen ».
+    <code>@production</code>, c'est un humain qui le pose. Et c'est important, parce que nous avons eu
+    le cas en vrai.</p>
+<pre>python src/promouvoir.py --version 2</pre>
+<pre>@production -&gt; version 2</pre>
+<pre>python src/promouvoir.py --version 1</pre>
+<pre>@production -&gt; version 1</pre>
+    <p class="dire">La version 2 a la meilleure erreur, mais c'est un arbre à trois feuilles : les douze
+    destinations tombent dans la même feuille, il prédit donc la même croissance pour toutes. Le classement
+    des destinations, qui est un livrable du projet et qui alimente le bulletin KNIME, devenait inutilisable.
+    Nous sommes revenus à la version 1 en déplaçant un alias : aucun réentraînement, aucun redéploiement,
+    une seconde. C'est exactement la raison d'être d'un registre de modèles.</p>
+    <p class="pourquoi">Phrase de fin : « Quand la réalité change, comme en 2020, la surveillance le voit,
+    on ajoute les nouvelles années, un <code>dvc repro</code> produit une nouvelle version, et la mise en
+    production reste une décision humaine. »</p>
+  </div>
+</section>
+
+<!-- ===================== MA PARTIE ===================== -->
+<section>
+  <div class="titre-rang"><span class="rang">RAPPEL</span><h2>Ma partie en 6 étapes, expliquée simplement</h2></div>
+  <ol class="etapes">
+    <li><strong>Je récupère le travail de Houssam.</strong> <code>git clone</code> pour le code,
+      <code>dvc pull</code> pour les fichiers Excel du Ministère. J'ai vérifié par l'empreinte md5 que
+      je travaillais sur exactement les mêmes octets que lui.</li>
+    <li><strong><code>src/modeles.py</code> — le catalogue.</strong> Je donne un nom, il rend un modèle prêt
+      à entraîner. Quatre algorithmes volontairement simples : 60 lignes d'entraînement, un réseau de
+      neurones apprendrait par cœur. Ridge est enveloppé dans un imputer car la variable
+      <code>croissance_2</code> manque 12 fois sur 60 ; les arbres, eux, acceptent les trous.</li>
+    <li><strong><code>src/entrainer.py</code> — entraîner et tout noter.</strong> Il ouvre un run MLflow,
+      enregistre les paramètres, le modèle, le commit Git, et les données dont l'API aura besoin. Il écrit
+      <code>reports/run.json</code> : c'est le fichier qui relie DVC et MLflow.</li>
+    <li><strong><code>src/evaluer.py</code> — mesurer.</strong> MAPE et WAPE sur 2019, l'erreur de la
+      persistance pour comparer, et l'erreur sur 2020 pour la surveillance. Il ajoute ces métriques dans
+      le même run, grâce au <code>run_id</code>.</li>
+    <li><strong><code>src/valider.py</code> — le quality gate.</strong> Accepté : une version au registre
+      avec l'alias <code>@staging</code>. Refusé : <code>exit 1</code>, donc <code>dvc repro</code> échoue.</li>
+    <li><strong><code>src/promouvoir.py</code> — la décision humaine.</strong> <code>@staging</code> devient
+      <code>@production</code>, et <code>--version N</code> fait le retour arrière.</li>
+  </ol>
+  <p>Deux fichiers de configuration tiennent le tout : <code>params.yaml</code> (tous les réglages, aucun
+  chiffre en dur dans le code) et <code>dvc.yaml</code> (l'enchaînement des 5 étapes).</p>
+</section>
+
+<!-- ===================== ÉTAPES MLOPS ===================== -->
+<section>
+  <div class="titre-rang"><span class="rang">THÉORIE</span><h2>Les étapes d'un cycle MLOps</h2></div>
+  <p>Sept étapes, et surtout une <strong>boucle</strong> : la surveillance renvoie aux données.</p>
+  <div class="tab"><table>
+    <thead><tr><th>Étape</th><th>Ce qu'on y fait</th><th>Dans notre projet</th></tr></thead>
+    <tbody>
+      <tr><td><b>1. Données</b></td><td>collecter, inspecter, versionner</td><td>Houssam — data.gov.ma, DVC</td></tr>
+      <tr><td><b>2. Préparation</b></td><td>nettoyer, construire les variables, découper</td><td>Houssam — <code>preparer.py</code>, découpage chronologique</td></tr>
+      <tr><td><b>3. Expérimentation</b></td><td>essayer des algorithmes, comparer</td><td>moi — <code>comparer.py</code>, Orange pour l'exploration</td></tr>
+      <tr><td><b>4. Entraînement</b></td><td>entraîner et tout journaliser</td><td>moi — <code>entrainer.py</code> + MLflow</td></tr>
+      <tr><td><b>5. Évaluation et validation</b></td><td>mesurer, comparer à une référence, décider</td><td>moi — <code>evaluer.py</code> et le quality gate</td></tr>
+      <tr><td><b>6. Déploiement</b></td><td>registre, alias, service</td><td>moi (registre) → Saad (API, Docker)</td></tr>
+      <tr><td><b>7. Surveillance</b></td><td>détecter la dérive, décider de réentraîner</td><td>route <code>/suivi</code> — dérive 2020 mesurée à 305 %</td></tr>
+    </tbody>
+  </table></div>
+  <p class="pourquoi">Si on te demande de résumer en une phrase : <em>données → préparation → expérimentation
+  → entraînement → validation → déploiement → surveillance → et on recommence.</em></p>
+</section>
+
+<!-- ===================== CARACTÉRISTIQUES ===================== -->
+<section>
+  <div class="titre-rang"><span class="rang">THÉORIE</span><h2>Les caractéristiques du MLOps</h2></div>
+  <div class="grille">
+    <div class="mini"><h3>Reproductibilité</h3><p>Un clone neuf, un <code>dvc pull</code>, un <code>dvc repro</code> : les mêmes chiffres au dix-millième près. Nous l'avons vérifié.</p></div>
+    <div class="mini"><h3>Versionnement à trois niveaux</h3><p>Le code dans Git, les données dans DVC, le modèle dans le registre MLflow. Les trois sont liés par le commit et par <code>run.json</code>.</p></div>
+    <div class="mini"><h3>Automatisation</h3><p>Une commande déclenche les cinq étapes, et ne recalcule que ce qui a changé.</p></div>
+    <div class="mini"><h3>Validation continue</h3><p>Aucun modèle n'est publié sans avoir passé un examen écrit à l'avance, avec des seuils dans un fichier versionné.</p></div>
+    <div class="mini"><h3>Traçabilité</h3><p>Chaque version du registre porte le commit exact qui l'a produite, sa métrique et son algorithme.</p></div>
+    <div class="mini"><h3>Collaboration</h3><p>Trois rôles, trois branches, des points de contrôle précis entre les parties.</p></div>
+    <div class="mini"><h3>Surveillance</h3><p>L'erreur est mesurée sur une année jamais vue ; au-delà d'un seuil, l'API recommande de réentraîner.</p></div>
+    <div class="mini"><h3>Retour arrière</h3><p>Déplacer un alias suffit. Les anciennes versions restent disponibles, prêtes à servir.</p></div>
+  </div>
+</section>
+
+<!-- ===================== DEVOPS VS MLOPS ===================== -->
+<section>
+  <div class="titre-rang"><span class="rang">THÉORIE</span><h2>DevOps et MLOps : la différence</h2></div>
+  <p>Le MLOps applique les principes du DevOps au machine learning. La différence tient à une chose :
+  <strong>en DevOps on livre du code, en MLOps on livre du code, des données et un modèle</strong>. Tout
+  le reste en découle.</p>
+  <div class="tab"><table>
+    <thead><tr><th>&nbsp;</th><th>DevOps</th><th>MLOps</th></tr></thead>
+    <tbody>
+      <tr><td><b>Ce qu'on livre</b></td><td>du code</td><td>code + données + modèle</td></tr>
+      <tr><td><b>Versionnement</b></td><td>Git suffit</td><td>Git + DVC + registre de modèles</td></tr>
+      <tr><td><b>Tests</b></td><td>déterministes : ça passe ou ça casse</td><td>en plus, des seuils statistiques : MAPE ≤ 0.04 et mieux que la référence</td></tr>
+      <tr><td><b>Cause de panne</b></td><td>un bug dans le code</td><td>le code est intact, ce sont les données qui ont changé — la dérive</td></tr>
+      <tr><td><b>Reproductibilité</b></td><td>même code = même binaire</td><td>même code ≠ même modèle si les données ou la graine aléatoire changent</td></tr>
+      <tr><td><b>Mise en production</b></td><td>la CI valide, on déploie</td><td>le gate valide, puis <b>un humain</b> décide</td></tr>
+      <tr><td><b>Retour arrière</b></td><td>redéployer la version précédente</td><td>déplacer un alias, sans réentraîner ni redéployer</td></tr>
+      <tr><td><b>Surveillance</b></td><td>CPU, mémoire, erreurs 500, latence</td><td>en plus : qualité des prédictions dans le temps</td></tr>
+      <tr><td><b>Fin du cycle</b></td><td>la fonctionnalité est livrée</td><td>jamais : un modèle se dégrade tout seul quand le monde change</td></tr>
+    </tbody>
+  </table></div>
+  <div class="encart">
+    <h3>La phrase à retenir</h3>
+    <p>« En DevOps, le logiciel ne se dégrade pas tout seul. En MLOps, si. 2020 en est la preuve :
+    notre code n'a pas changé d'une ligne, et pourtant l'erreur du modèle est passée de 3 % à 305 %. »</p>
+  </div>
+</section>
+
+<!-- ===================== OUTILS ===================== -->
+<section>
+  <div class="titre-rang"><span class="rang">THÉORIE</span><h2>Pourquoi ces outils, et pas d'autres</h2></div>
+  <p>Règle du projet : <strong>un outil, un rôle, aucun doublon</strong>. C'est la justification de fond
+  à donner pour chaque question « pourquoi pas X ? ».</p>
+
+  <div class="qr">
+    <p class="q">Git pour le code — pourquoi pas Git pour les données aussi ?</p>
+    <p class="r">Git est fait pour du texte : il stocke des différences ligne par ligne. Un fichier Excel est
+    binaire, donc chaque modification stocke une copie entière et le dépôt gonfle. GitHub refuse d'ailleurs
+    les fichiers de plus de 100 Mo. <strong>Git garde le code et l'étiquette ; DVC garde le contenu.</strong></p>
+  </div>
+  <div class="qr">
+    <p class="q">DVC — pourquoi pas Git LFS, ou Airflow ?</p>
+    <p class="r">Git LFS versionne de gros fichiers, mais il ne sait ni enchaîner des étapes ni mettre en cache
+    ce qui n'a pas changé. Airflow est un ordonnanceur : il planifie des tâches sur un serveur, ce qui est
+    excessif ici. <strong>DVC fait les deux choses dont nous avions besoin</strong> — versionner les données
+    et décrire un pipeline reproductible — et son stockage distant peut être un simple dossier partagé,
+    sans aucun compte cloud.</p>
+  </div>
+  <div class="qr">
+    <p class="q">MLflow — pourquoi pas Weights &amp; Biases, ou un simple tableur ?</p>
+    <p class="r">Weights &amp; Biases et Neptune sont des services en ligne : compte obligatoire, données
+    envoyées chez un tiers, et impossible de faire la démonstration hors connexion. Un tableur noterait
+    peut-être les scores, mais ne stockerait ni le modèle, ni son environnement, ni les alias.
+    <strong>MLflow est open source, tourne en local, et apporte le registre</strong> : c'est lui qui permet
+    le retour arrière en une commande.</p>
+  </div>
+  <div class="qr">
+    <p class="q">scikit-learn — pourquoi pas TensorFlow ou PyTorch ?</p>
+    <p class="r">Nous avons <strong>60 lignes d'entraînement et des données tabulaires</strong>. Un réseau de
+    neurones apprendrait les 60 lignes par cœur et ne généraliserait pas. Sur du tabulaire de petite taille,
+    les modèles linéaires et les arbres sont l'état de l'art, et scikit-learn en est la bibliothèque de
+    référence. Nos résultats le confirment : nos modèles ne battent la règle triviale que de peu.</p>
+  </div>
+  <div class="qr">
+    <p class="q">FastAPI — pourquoi pas <code>mlflow models serve</code>, ou Flask ?</p>
+    <p class="r"><code>mlflow models serve</code> ne sert que des prédictions brutes : pas de route de
+    surveillance, pas d'application web, pas de simulation. Face à Flask, FastAPI valide automatiquement
+    les entrées et génère la documentation <code>/docs</code>. <strong>Et MLflow ne sert pas le modèle :
+    il le stocke</strong>, ce qui évite le doublon de rôles.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Orange et KNIME — ne font-ils pas doublon avec le reste ?</p>
+    <p class="r">Non, parce qu'ils sont cantonnés à un rôle. <strong>Orange explore</strong> les données
+    avant qu'on écrive la moindre ligne de modèle, et aucun modèle Orange n'est déployé.
+    <strong>KNIME consomme l'API</strong> pour produire un bulletin Excel destiné au métier ; il n'entraîne
+    rien. Si l'un des deux entraînait un modèle, il entrerait en concurrence avec MLflow.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Docker — pourquoi, puisque tout marche déjà en local ?</p>
+    <p class="r">Parce que « ça marche sur ma machine » n'est pas une livraison. Nous l'avons vécu :
+    une version d'<code>opentelemetry</code> publiée récemment faisait répondre 500 au serveur MLflow.
+    <strong>Docker fige l'environnement complet</strong>, et une seule commande démarre les deux services.</p>
+  </div>
+</section>
+
+<!-- ===================== QUESTIONS ===================== -->
+<section>
+  <div class="titre-rang"><span class="rang">JURY</span><h2>Questions probables sur ma partie</h2></div>
+
+  <div class="qr">
+    <p class="q">Avec 108 lignes, est-ce vraiment du machine learning ?</p>
+    <p class="r">Le volume est petit parce que les données publiques sont annuelles. Nous l'assumons :
+    modèles simples, peu profonds, systématiquement comparés à une référence. <strong>L'objectif du module
+    est la chaîne MLOps</strong> — reproductibilité, traçabilité, validation, déploiement, surveillance —
+    et elle se démontre aussi bien sur 108 lignes que sur 10 millions.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Pourquoi prédire une croissance plutôt que les nuitées directement ?</p>
+    <p class="r">Marrakech fait 8,3 millions de nuitées, Meknès 250 000. En valeur brute, un seul modèle
+    serait écrasé par les grandes destinations. <strong>En croissance logarithmique, elles sont à la même
+    échelle</strong>, donc un seul modèle apprend de toutes. La prévision finale est
+    <code>nuitées N × exp(croissance prévue)</code>.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Pourquoi la MAPE ? Et pourquoi journaliser aussi la WAPE ?</p>
+    <p class="r">La MAPE s'exprime en pourcentage : un décideur comprend « on se trompe de 3 % en moyenne ».
+    La WAPE pondère par le volume. <strong>Les deux ne disent pas la même chose</strong> : Ridge est refusé
+    par la MAPE mais légèrement meilleur que la référence en WAPE. Nous avons choisi la MAPE pour décider,
+    car le besoin est de bien prévoir chaque destination, pas seulement le total national.</p>
+  </div>
+  <div class="qr">
+    <p class="q">À quoi sert la persistance ?</p>
+    <p class="r">C'est la règle la plus simple possible : « l'année prochaine comme cette année ». Elle se
+    trompe déjà de 4,32 %. <strong>Si notre modèle ne la bat pas, il n'apporte rien</strong>, même avec un
+    score flatteur. Le quality gate l'exige, et c'est cette condition qui a fait refuser Ridge.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Comment avez-vous fixé le seuil de 0,04 ?</p>
+    <p class="r">Après avoir vu les vrais résultats, jamais avant. Le document de départ proposait 0,12,
+    mais il venait de données synthétiques : <strong>un seuil à 12 % n'aurait rien protégé, puisque la règle
+    triviale fait déjà 4,32 %</strong>. Nous l'avons placé juste au-dessus de notre meilleur modèle et en
+    dessous de la persistance, pour qu'il contraigne réellement.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Pourquoi un découpage chronologique, et pourquoi exclure 2020 ?</p>
+    <p class="r">En production, on prédit toujours l'année suivante. Un découpage aléatoire laisserait le
+    modèle apprendre 2018 pour « prédire » 2017, ce qui est une fuite. <strong>2020 est une rupture exogène</strong> :
+    nous l'avons gardée hors de l'entraînement et hors du choix du modèle, pour qu'elle serve de cas réel
+    de dérive.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Comment prouvez-vous qu'il n'y a pas de fuite de données ?</p>
+    <p class="r">Par un test automatique. Il multiplie par 7 toutes les valeurs postérieures à une année
+    donnée, recalcule les variables, et vérifie qu'<strong>aucune variable du passé n'a bougé</strong> —
+    seule la cible change. Nous vérifions aussi que la médiane de l'imputer est apprise sur l'entraînement
+    seul : 0,0200 sur le train, contre 0,0366 si on y avait mêlé le test.</p>
+  </div>
+  <div class="qr">
+    <p class="q">DVC et MLflow ne font-ils pas la même chose ?</p>
+    <p class="r">Non. <strong>DVC versionne les données et enchaîne les étapes ; MLflow trace les expériences
+    et gère le cycle de vie du modèle.</strong> Le lien entre les deux est un petit fichier,
+    <code>reports/run.json</code>, qui contient l'identifiant du run MLflow produit par l'étape DVC
+    d'entraînement.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Pourquoi un alias plutôt que « le dernier modèle entraîné » ?</p>
+    <p class="r">Parce que le dernier entraîné n'est pas forcément celui qu'on veut servir — nous en avons
+    eu la preuve. <strong>La production pointe sur une version choisie par un humain</strong>, et le retour
+    arrière consiste à déplacer l'alias, sans réentraîner ni redéployer.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Comment détectez-vous la dérive ?</p>
+    <p class="r">Nous mesurons l'erreur sur 2020, une année jamais vue : <strong>305 %</strong>. L'API la
+    compare à un seuil de 25 % et recommande alors le réentraînement. Ce chiffre est journalisé mais
+    <strong>ne bloque pas le quality gate</strong> : personne ne pouvait prévoir la pandémie, et punir le
+    modèle pour cela empêcherait tout déploiement.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Quelles sont les limites de votre modèle ?</p>
+    <p class="r">La principale, et nous l'avons mesurée : <strong>la corrélation entre croissance prévue et
+    croissance réelle 2019 est de 0,03</strong>, c'est-à-dire nulle. Nos modèles captent la tendance moyenne
+    du secteur, environ +4 % par an, mais ne savent pas distinguer les destinations entre elles. Le classement
+    est donc indicatif, pas prédictif. Avec 108 lignes annuelles et aucune variable externe — prix,
+    connectivité aérienne, événements — c'était attendu.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Votre meilleur modèle n'est pas en production. Pourquoi ?</p>
+    <p class="r">La version 2 a la meilleure MAPE, mais c'est un arbre à trois feuilles dans lequel
+    <strong>les douze destinations tombent au même endroit</strong> : il prédit la même croissance pour
+    toutes. Le classement et le bulletin KNIME devenaient vides de sens. Nous avons gardé la version 1,
+    dont l'écart de MAPE — 0,002 sur douze points de test — n'est de toute façon pas significatif.</p>
+  </div>
+  <div class="qr">
+    <p class="q">Si le jury me pose une question dont je n'ai pas la réponse</p>
+    <p class="r">Dire franchement « je ne l'ai pas mesuré », puis enchaîner sur ce qui a été mesuré. Un jury
+    sanctionne beaucoup plus une affirmation fausse qu'un « nous ne l'avons pas vérifié ».</p>
+  </div>
+</section>
+
+<footer>
+  Chiffres issus des vraies données MTAESS (data.gov.ma, licence ODbL), test sur l'année 2019,
+  12 destinations. Registre <code>prevision-nuitees</code> : v1 forêt aléatoire en production,
+  v2 arbre de décision en staging.
+</footer>
+
+</div>
+</body>
+</html>

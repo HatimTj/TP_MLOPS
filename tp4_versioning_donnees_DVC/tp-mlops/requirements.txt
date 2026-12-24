@@ -1,0 +1,6 @@
+dvc[all]
+pandas
+scikit-learn
+joblib
+pyyaml
+matplotlib

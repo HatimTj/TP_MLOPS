@@ -1,0 +1,19 @@
+mlflow==3.16.1
+dvc==3.67.1
+scikit-learn==1.9.1
+pandas==3.0.*
+openpyxl
+pyyaml
+matplotlib
+fastapi==0.165.1
+uvicorn
+httpx
+pytest
+requests
+# Hatim : versions figees obligatoires.
+# opentelemetry 1.46.0 a rendu les arguments de _logs.get_logger() keyword-only,
+# ce que fastapi 0.165.1 n'a pas suivi -> le serveur MLflow renvoie 500 sur toutes
+# les routes. 1.45.0 accepte encore les arguments positionnels.
+opentelemetry-api==1.45.0
+opentelemetry-sdk==1.45.0
+opentelemetry-semantic-conventions==0.66b0

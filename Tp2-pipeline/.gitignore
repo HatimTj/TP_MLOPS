@@ -1,0 +1,11 @@
+.venv/
+mlflow.db
+mlartifacts/
+mlruns/
+mlflow-server.log
+__pycache__/
+data/prepare/
+data/transactions_corrompu.csv
+models/
+reports/
+.DS_Store

@@ -1,0 +1,8 @@
+Versions au registre (F1 decroissant) :
+  version 1 - F1 0.7867
+  version 2 - F1 0.7627
+staging -> version 2
+production -> version 1
+servi (production) : [1 0]
+servi (apres promotion de la v2) : [1 0]
+servi (apres retour arriere sur la v1) : [1 0]

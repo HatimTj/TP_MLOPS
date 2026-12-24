@@ -1,0 +1,907 @@
+================================================================================
+SYNTHESE GENERALE DES TP - DEPLOIEMENT D'APPLICATIONS INTELLIGENTES (MLOps)
+EMSI 5eme annee - HATIM TAJIMI
+Date de la synthese : 16 novembre 2026
+================================================================================
+
+OBJET DE CE DOCUMENT
+--------------------
+Inventaire complet de tout ce qui a ete realise dans les 9 TP, avec la liste
+exhaustive des outils et versions. Sert de base pour concevoir le projet final.
+
+
+================================================================================
+PARTIE 1 - VUE D'ENSEMBLE : LE FIL CONDUCTEUR
+================================================================================
+
+Tous les TP (sauf le TP de synthese) tournent autour du MEME cas metier :
+  -> DETECTION DE FRAUDE BANCAIRE (classification binaire)
+  -> Dataset synthetique : data/transactions.csv
+     - 5 000 lignes, graine 7, md5 6203c87193e8cda3ca48b453c49dbca0
+     - 4 variables : montant, anciennete, freq_24h, nuit
+     - cible : fraude (11,36 % de positifs)
+  -> Split standard : test_size=0.25, random_state=42
+  -> Modele de reference : RandomForestClassifier(n_estimators=300, max_depth=12)
+     F1 = 0.8636 | precision = 0.8769 | rappel = 0.8507
+
+PROGRESSION PEDAGOGIQUE :
+  TP1  Tracking d'experiences        (MLflow)
+  TP2  Pipeline modulaire            (etapes + garde-fous)
+  TP3  Registre + service HTTP       (Model Registry, alias, serve)
+  TP4s Projet de synthese complet    (autre dataset : medicaments CNOPS)
+  TP4  Versioning des donnees        (DVC)
+  TP5  Low-code / AutoML visuel      (Orange + FLAML)
+  TP6  AutoML industriel             (H2O-3 + FLAML + registre + serving)
+  TP7  Automatisation des workflows  (Prefect + Node-RED)
+  TP8  Explicabilite (XAI)           (SHAP, LIME, EBM, Fairlearn, H2O)
+  TP9  Conteneurisation              (Docker + Kubernetes/kind + FastAPI)
+
+REMARQUE IMPORTANTE SUR L'ORGANISATION DES FICHIERS :
+  Le depot reel de travail est "tp4_versioning_donnees_DVC/tp-mlops/".
+  C'est le depot CUMULATIF des TP2 -> TP8. Les dossiers tp5, tp6, tp7, TP8
+  ne contiennent que les livrables copies (ou juste l'enonce pour le TP7).
+
+
+================================================================================
+PARTIE 2 - LISTE EXHAUSTIVE DES OUTILS UTILISES (AVEC VERSIONS)
+================================================================================
+
+--- LANGAGE ET ENVIRONNEMENT ---
+Python                 3.11.2 (TP1-TP3, TP synthese) / 3.14.3 (TP4-TP8)
+                       3.12 (dans l'image Docker du TP9)
+venv                   isolation des environnements
+pip + constraints.txt  146 a 150 paquets figes (reproductibilite)
+Java                   11.0.27 LTS (obligatoire pour H2O ; Java 21 refuse)
+Node.js                v24.14.0 (pour Node-RED)
+Bash / curl / sed      scripts et tests HTTP
+macOS 12, Intel x86_64, 8 Go RAM
+
+--- SUIVI D'EXPERIENCES ET REGISTRE DE MODELES ---
+MLflow                 3.16.1 (TP1-TP3, synthese) / 3.17.2 (TP4-TP8)
+  modules utilises :   Tracking, autolog, Projects (MLproject), Models,
+                       Model Registry, alias, mlflow models serve
+  mlflow-skinny, mlflow-tracing
+  Backend store :      SQLite (mlflow.db)
+  Artifact root :      ./mlartifacts
+  Ports utilises :     5000 (TP1), 5001 (TP2), 5002 (TP3), 5003 (synthese)
+                       8000/8001 (serving), 8100 (H2O), 8101 (FLAML)
+
+--- VERSIONING DE DONNEES ---
+DVC                    3.67.1 (installe en dvc[all])
+  plugins remotes :    dvc-s3 3.3.0, dvc-azure 3.1.1, dvc-gs 3.1.0,
+                       dvc-ssh 4.3.0, dvc-http 2.32.0, dvc-gdrive,
+                       dvc-hdfs, dvc-oss, dvc-webdav, dvc-webhdfs
+  internals :          dvc-data 3.18.3, dvc-objects 5.2.0, dvc-render 1.0.2,
+                       dvc-task 0.40.2, dvc-studio-client 0.23.0
+Git                    commits, tags (v1, v2, v3), branches
+GitPython 3.1.62, pygit2 1.20.1, dulwich, scmrepo, gto 1.10.1
+
+--- MACHINE LEARNING CLASSIQUE ---
+scikit-learn           1.9.1
+  modeles :            RandomForestClassifier, LogisticRegression,
+                       DecisionTreeClassifier, HistGradientBoostingClassifier,
+                       KNeighborsClassifier, SVC(rbf), GaussianNB,
+                       MLPClassifier
+  pre-traitement :     StandardScaler, ColumnTransformer, FunctionTransformer,
+                       make_pipeline, Pipeline
+  selection :          train_test_split, StratifiedKFold,
+                       TunedThresholdClassifierCV
+  metriques :          f1_score, precision_score, recall_score,
+                       roc_auc_score, confusion_matrix, ConfusionMatrixDisplay
+  inspection :         permutation_importance, partial_dependence,
+                       PartialDependenceDisplay, export_text
+pandas                 3.0.6 / 3.1.0
+numpy                  2.4.6 / 2.5.4
+scipy                  1.17.1 / 1.18.1
+joblib                 1.6.0
+matplotlib             3.11.2 (backend Agg)
+PyYAML                 6.0.3
+skops                  0.16.0 (format de serialisation MLflow 3.x)
+cloudpickle            3.1.2
+openpyxl               3.1.5
+
+--- AUTOML ---
+H2O-3                  3.46.0.12 (build rel-3.46.0, Jetty 9.4.57)
+  H2OAutoML            max_models=10, seed=42, exclude_algos=['DeepLearning'],
+                       sort_metric='AUC'
+  H2O Flow             interface web, port 54321
+  predict_contributions (SHAP en log-cote)
+FLAML                  2.7.0 (task='classification', metric='f1', max_iter=25)
+LightGBM               4.7.0 (modele retenu par FLAML)
+XGBoost                2.1.4
+CatBoost               (disponible via Orange)
+
+--- LOW-CODE / SANS CODE ---
+Orange3                plateforme visuelle de data mining
+  format workflow :    .ows (XML v2.0)
+  format modele :      .pkcls (pickle Orange)
+  widgets utilises :   File, Data Table, Data Sampler, Preprocess,
+                       Test and Score, Confusion Matrix, ROC Analysis,
+                       Save Model, Predictions
+  apprenants :         Logistic Regression, Tree, kNN, Random Forest,
+                       Gradient Boosting
+Orange3-Explain        0.6.11 (add-on XAI)
+  widgets :            Feature Importance, Explain Model, ICE,
+                       Explain Prediction
+Node-RED               v5.0.9 (OpenJS, Apache 2.0), port 1880
+  noeuds utilises :    inject, http request, change (JSONata), debug
+
+--- ORCHESTRATION / AUTOMATISATION ---
+Prefect                3.9.0
+  decorateurs :        @flow, @task(retries=2, retry_delay_seconds=10)
+  serveur UI :         127.0.0.1:4200, API /api
+  work-pool :          type process, nomme "pool-tp"
+  worker :             ProcessWorker
+  planification :      cron "0 6 * * 1" (lundi 6h)
+  get_run_logger       journalisation
+DVC pipelines          dvc.yaml, dvc.lock, dvc repro, dvc dag,
+                       dvc exp run -S, dvc exp show, dvc metrics diff
+subprocess             orchestration maison (TP2)
+celery, kombu          presents dans l'environnement
+
+--- EXPLICABILITE (XAI) ---
+SHAP                   0.54.1
+  TreeExplainer, shap.Explanation, plots.beeswarm, plots.waterfall
+LIME                   0.2.0.1
+  LimeTabularExplainer (test de stabilite : 5 graines x voisinages 500/2000)
+InterpretML            0.7.8
+  ExplainableBoostingClassifier (EBM)
+Fairlearn              0.15.0
+  MetricFrame, selection_rate, false_positive_rate
+Contraintes de monotonie : HistGradientBoostingClassifier(monotonic_cst=[1,-1,1,1])
+Methodes maison :      contrefactuels par balayage, detection de fuite de
+                       donnees, modeles substituts (surrogate)
+
+--- API / SERVICE WEB ---
+FastAPI                0.141.1 / 0.150.0 / 0.162.0
+uvicorn                0.53.0 / 0.54.0
+pydantic               BaseModel, model_dump
+Flask                  3.1.3 (dependance MLflow)
+gunicorn               26.2.0
+requests               2.32.3 / 2.34.2
+Swagger UI             /docs (auto-genere par FastAPI)
+mlflow.pyfunc.scoring_server  endpoints /invocations et /health
+
+--- CONTENEURISATION ET ORCHESTRATION DE CONTENEURS ---
+Docker                 24.0.2 (certaines mesures en 29)
+  image de base :      python:3.12-slim
+  commandes :          build, run, ps, images, stop, rm, rmi, save, load,
+                       logs, exec
+  .dockerignore, cache de couches (ordre des COPY)
+kubectl                v1.37.2 (binaire darwin/amd64)
+kind                   v0.33.0 (Kubernetes v1.37.0, cluster "tp-mlops")
+  kind load docker-image
+Objets Kubernetes :    Deployment (apps/v1), Service (v1, ClusterIP),
+                       labels/selector, readinessProbe (httpGet /health),
+                       lifecycle.preStop, imagePullPolicy, resources
+                       (requests 100m/256Mi, limits 500m/512Mi)
+  commandes :          apply, get, scale, delete, logs, port-forward,
+                       set image, rollout status/history/undo, get endpoints
+
+--- AUTRES DEPENDANCES PRESENTES DANS L'ENVIRONNEMENT ---
+SQLAlchemy 2.0.54, alembic 1.20.0, pyarrow 25.0.1, docker-py 7.2.0,
+hydra-core 1.3.7, omegaconf, OpenTelemetry 1.44.0, databricks-sdk 0.141.0,
+graphene
+
+
+================================================================================
+PARTIE 3 - DETAIL TP PAR TP
+================================================================================
+
+--------------------------------------------------------------------------------
+TP1 - DECOUVERTE DE LA BOITE A OUTILS MLOps
+Dossier : tp1-mlops/
+--------------------------------------------------------------------------------
+OBJECTIF : tracking d'experiences, registre de modeles, alias de deploiement,
+           premiere prise en main de DVC.
+
+OUTILS : MLflow 3.16.1, scikit-learn 1.9.1, pandas, numpy, DVC, Git, SQLite
+
+FICHIERS CLES :
+  donnees.py        generation du dataset synthetique (5000 lignes, graine 7)
+  src/train.py      RandomForest parametrable, mlflow.sklearn.autolog()
+  src/register.py   selection auto du meilleur run (search_runs order_by f1 DESC)
+                    -> register_model -> alias "production"
+  src/predict.py    chargement par alias models:/fraude-tp1@production
+  run_tp1.sh        rejoue 5 entrainements
+
+REALISE :
+  - 5 runs compares : 100/4 -> F1 0.6634 | 200/8 -> 0.8549 | 300/12 -> 0.8636
+                      500/16 -> 0.8669 (RETENU) | 600/24 -> 0.8636
+  - Artefacts autolog : roc_curve.png, precision_recall_curve.png,
+    confusion_matrix.png, estimator.html
+  - Modele enregistre : fraude-tp1 v1, alias @production
+  - Signature : montant double, anciennete/freq_24h/nuit long -> tensor int64
+  - DVC initialise, data/transactions.csv suivi
+
+PIEGES DOCUMENTES :
+  - backend fichier incompatible avec le Model Registry (il faut SQLite)
+  - int64 -> float64 refuse par l'enforcement de schema
+  - l'ordre des colonnes compte a l'inference
+
+COMMANDE SERVEUR :
+  mlflow server --host 127.0.0.1 --port 5000 \
+    --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts
+
+
+--------------------------------------------------------------------------------
+TP2 - PIPELINE MLOps MODULAIRE
+Dossier : Tp2-pipeline/
+--------------------------------------------------------------------------------
+OBJECTIF : pipeline multi-etapes (valider -> preparer -> entrainer -> evaluer),
+           runs parent/enfants MLflow, parametrage externalise, garde-fou
+           bloquant, packaging portable MLproject.
+
+OUTILS : MLflow 3.16.1, scikit-learn 1.9.1, pandas 3.0.6, numpy 2.4.6,
+         joblib 1.6.0, PyYAML 6.0.3, matplotlib 3.11.2, skops 0.16.0
+         + constraints.txt (146 paquets figes)
+
+FICHIERS CLES :
+  params.yaml        preparation (test_size 0.25, random_state 42)
+                     entrainement (modele, n_estimators 300, max_depth 12, cv 5)
+                     validation (seuil_f1 0.82)
+                     defi (taille_max_mo 2.0, latence_max_ms 16.9)
+  src/valider.py     6 controles qualite -> sys.exit(1) si echec
+  src/preparer.py    split -> data/prepare/train.csv (3750) + test.csv (1250)
+  src/entrainer.py   2 algorithmes au choix -> models/model.pkl
+  src/evaluer.py     reports/metrics.json + reports/confusion.png
+  src/mesurer.py     taille Mo + latence ms (mediane de 20 mesures)
+  src/seuil_cout.py  optimisation du seuil, couts FN=1000 / FP=50 MAD
+  pipeline.py        run parent + 4 runs enfants imbriques
+  pipeline_defi.py   variante avec MLFLOW_TRACKING_URI en variable d'env
+  MLproject          packaging portable
+
+REALISE :
+  - Pipeline 4 etapes communiquant UNIQUEMENT par fichiers
+  - F1 0.8636 / precision 0.8769 / rappel 0.8507 -> fraude-tp2 v1
+  - GARDE-FOU VALIDE : max_depth=2 -> F1 0.2013 < 0.82 -> refus, exit 1,
+    tag statut=refuse
+  - Portabilite : mlflow run . --env-manager local -> v2
+  - DEFI 1 (modele sous contraintes) : RF base 8.15 Mo / 48.9 ms
+    -> regression logistique sur log10(montant) + seuil regle par CV :
+       F1 0.8655, 0.004 Mo, 5.1 ms  (2000x plus petit, 10x plus rapide)
+  - DEFI 2 (seuil de cout) : seuil 0.06 -> 7 600 MAD au lieu de 20 800 (-63 %)
+    2 fraudes manquees au lieu de 20, fausses alertes 16 -> 112
+  - DEFI 3 (validation donnees) : fichier corrompu arrete a l'etape valider ;
+    demonstration que sans ce controle le modele corrompu passait a F1 0.8636
+  - Etude de variance : 10 decoupages -> F1 moyen 0.8135, ecart-type 0.027
+    CV train : logreg 0.851 vs RF 0.793
+
+
+--------------------------------------------------------------------------------
+TP3 - ENREGISTRER MODELES ET ARTEFACTS + SERVICE HTTP
+Dossier : Tp3_enregistrer-modeles/
+--------------------------------------------------------------------------------
+OBJECTIF : journalisation complete (params/metriques/tags/artefacts), packaging
+           avec signature, registre multi-versions, alias staging/production,
+           rollback instantane, service HTTP d'inference.
+
+OUTILS : identiques au TP2 + mlflow models serve, uvicorn 0.53.0, curl,
+         MlflowClient, subprocess (git rev-parse pour le tag de commit)
+SERVEUR : port 5002 (isolation vis-a-vis TP1/5000 et TP2/5001)
+SERVING : port 8000
+
+FICHIERS CLES :
+  src/train_complet.py   4 metriques (f1, precision, recall, roc_auc)
+                         3 tags (auteur, commit, jeu_de_donnees)
+                         2 artefacts (confusion.png, importances.json)
+                         log_model(input_example=..., serialization_format='pickle')
+  src/registre.py        enregistre les 3 meilleurs runs -> fraude v1/v2/v3
+  src/alias.py           staging->v2, production->v1 + description metier
+  src/retour_arriere.py  demonstration de rollback par deplacement d'alias
+
+REALISE :
+  - 3 runs : rf-200-8 (F1 0.8549), rf-300-12 (0.8636), rf-500-16 (0.8669)
+  - Modele package a 7 fichiers : MLmodel, conda.yaml, python_env.yaml,
+    requirements.txt, model.pkl, input_example.json, serving_input_example.json
+  - Registre "fraude" : v1 (@production, "validee par le metier le 12/03"),
+    v2 (@staging), v3
+  - Rollback demontre SANS modification du code client
+  - Service HTTP : appel valide -> {"predictions": [1]}
+                   appel invalide -> SCHEMA_ENFORCEMENT_FAILED
+                   "Model is missing inputs ['freq_24h', 'nuit']"
+  - Importances : montant 0.4789 | anciennete 0.2370 | freq_24h 0.1915
+                  nuit 0.0926
+
+PIEGES DOCUMENTES :
+  - skops refuse de recharger sklearn.tree._tree.Tree
+    -> forcer serialization_format='pickle'
+  - --env-manager local exige un venv active (PATH)
+  - montant en int rejete par la signature
+
+
+--------------------------------------------------------------------------------
+TP4 DE SYNTHESE - PROJET COMPLET SUR DONNEES OUVERTES MAROCAINES
+Dossier : TP4 _de_ synthese_HATIM_TAJIMI/projet-medicaments/
+--------------------------------------------------------------------------------
+OBJECTIF : projet MLOps de bout en bout sur un AUTRE dataset -> predire si un
+           medicament est generique (1) ou princeps (0).
+           4 phases : A exploration | B comparaison d'algos | C pipeline
+           reproductible avec validation | D registre + service HTTP
+
+DONNEES : referentiel CNOPS 2014 (data.gov.ma)
+  ref-des-medicaments-cnops-2014.csv
+  5 917 lignes x 12 colonnes, encodage ISO-8859-1, separateur ';'
+  cible PRINCEPS_GENERIQUE : P 3031 / G 2886
+  1 134 molecules (DCI1) distinctes
+  train 4 437 / test 1 480
+
+OUTILS : Python 3.11.2, MLflow 3.16.1 (port 5003, serving 8001),
+         scikit-learn 1.9.1, pandas 3.0.6, numpy 2.4.6, joblib 1.6.0,
+         PyYAML 6.0.3, matplotlib 3.11.2, skops 0.16.0, openpyxl 3.1.5,
+         requests 2.32.3, SQLite, curl
+         constraints.txt : 150 paquets geles
+
+FEATURE ENGINEERING (9 variables, dont 4 construites) :
+  dosage_manquant       indicateur
+  nb_presentations_dci  count par DCI1
+  ppv_relatif_dci       PPV / mediane du groupe (+ epsilon anti division par 0)
+  ecart_ppv_ph          ecart entre prix public et prix hospitalier
+  Parsing des prix texte " 2 882,00 " -> float | " - " -> 0.0 | "70%" -> 0.70
+  Imputation mediane du dosage
+
+PHASE B - 7 ALGORITHMES DE 7 FAMILLES DIFFERENTES :
+  HistGradientBoostingClassifier   F1 0.7920  <- RETENU
+  DecisionTreeClassifier           F1 0.7342
+  KNeighborsClassifier             F1 0.7257
+  MLPClassifier                    F1 0.7240
+  SVC(rbf)                         F1 0.7012
+  LogisticRegression               F1 0.6652
+  GaussianNB                       F1 0.6492
+  StandardScaler dans un Pipeline pour les algos sensibles a l'echelle
+  ABLATION : sans nb_presentations_dci -> 0.7920 tombe a 0.7284
+
+PHASE C - PIPELINE 3 ETAPES, seuil validation.seuil_f1 = 0.75 (jamais code en dur)
+  run 1 hist_gb        F1 0.7867  ACCEPTE -> registre v1
+  run 2 arbre_simple   F1 0.6949  REFUSE (tag statut=refuse, SystemExit != 0)
+  run 3 hist_gb_simple F1 0.7627  ACCEPTE -> registre v2
+  Rejeu : mlflow run . --env-manager local --experiment-name medicaments-pipeline
+
+PHASE D :
+  - Signature : 9 entrees double -> sortie long
+  - Modele enregistre "medicament-generique", alias production/staging
+  - Promotion + ROLLBACK sans toucher au code client
+  - Tests curl : {"predictions": [1, 0]} sur BENCLAMID / PRETERAX
+    requete incomplete -> SCHEMA_ENFORCEMENT_FAILED avant inference
+
+PIEGES DOCUMENTES : encodage latin-1, skops_trusted_types a declarer pour les
+  modeles a base d'arbres, experience active de mlflow run, division par zero
+
+
+--------------------------------------------------------------------------------
+TP4 - VERSIONNER DONNEES ET EXPERIENCES AVEC DVC
+Dossier : tp4_versioning_donnees_DVC/tp-mlops/   (= DEPOT CUMULATIF TP2->TP8)
+--------------------------------------------------------------------------------
+OBJECTIF : versionner donnees ET experimentations avec DVC par-dessus le
+           pipeline MLflow du TP2.
+
+OUTILS : DVC 3.67.1 (dvc[all] + 10 plugins remotes), Git (tags v1/v2/v3,
+         9 commits), scikit-learn 1.9.1, pandas 3.0.6, numpy 2.5.4,
+         joblib 1.6.0, matplotlib 3.11.2, PyYAML, Python 3.14
+
+DONNEES :
+  data/transactions.csv          v1 : md5 6203c871..., 80 901 o
+                                 v2 : montants x1.3
+  data/benali.csv                1 cas d'etude (sert au TP8)
+  data/transactions_fuite.csv    colonne statut_enquete = fuite volontaire (TP8)
+
+FICHIERS CLES :
+  dvc.yaml      3 etapes preparer -> entrainer -> evaluer
+                deps / params / outs / metrics declares
+                reports/metrics.json en cache: false
+  dvc.lock
+  data/transactions.csv.dvc   pointeur de 97 octets
+  .dvc/config   remote "local" = /tmp/dvcstore
+
+REALISE :
+  - DEMONSTRATION DU PROBLEME GIT : CSV de 31 Mo committe -> .git passe a 13 Mo
+    et NE REDESCEND PAS apres rm + git reset --hard (Git est append-only)
+  - git rm -r --cached puis dvc add -> pointeur .dvc
+  - Versions v1/v2/v3 taguees, dvc push vers le remote
+  - RETOUR ARRIERE : git checkout v1 && dvc checkout verifie sur les valeurs
+    (493,42 <-> 641,45 = x1.3)
+  - dvc repro : F1 0.8636 (max_depth 12), coherent avec le TP2
+    2e dvc repro -> tout en cache
+    max_depth 12 -> 6 : SEULES entrainer et evaluer rejouees, F1 0.8306
+  - 3 EXPERIMENTATIONS dvc exp run -S SANS aucun commit Git :
+       max_depth 8  -> F1 0.8594
+       max_depth 16 -> F1 0.8626
+       600 arbres / depth 20 -> F1 0.8593
+    comparaison par dvc exp show --only-changed et dvc metrics diff HEAD
+  - SIMULATION D'EQUIPE : clone + dvc pull -> md5 identiques
+  - 2 bugs corriges dans le pipeline herite (os.makedirs manquants ;
+    confusion.png non declare en outs) + piege du cache: false oublie au git add
+
+5 QUESTIONS TRAITEES : nature append-only de Git | contenu du .dvc vs cache |
+  dvc checkout oublie = incoherence silencieuse | granularite du cache |
+  complementarite DVC (donnees) / MLflow (experiences)
+
+
+--------------------------------------------------------------------------------
+TP5 - EXPLORER L'AutoML ET LE LOW-CODE
+Dossier : tp5-explorer-AutoML/
+--------------------------------------------------------------------------------
+OBJECTIF : reconstruire le projet de detection de fraude SANS ECRIRE DE CODE
+           dans Orange Data Mining, et comparer aux resultats scikit-learn.
+           Partie scriptee (FLAML) dans tp-mlops/src/automl.py, experience
+           MLflow "tp5-automl".
+
+OUTILS : Orange3 (format .ows XML v2.0, modele .pkcls),
+         scikit-learn embarque par Orange, CatBoost/XGBoost disponibles
+         FLAML (partie scriptee)
+
+FICHIERS : fraude-tp5.ows (workflow, 15 Ko) | untitled.ows (sauvegarde
+           identique) | fraude-gb.pkcls (Gradient Boosting exporte, 321 Ko)
+
+WORKFLOW ORANGE (12 widgets, 13 liaisons) :
+  File (montant, anciennete, freq_24h, nuit -> fraude en class_var)
+   |- Data Sampler (75 %, stratifie, graine fixe)
+        |- Data Sample     -> Test and Score (train_data)
+        |- Remaining Data  -> Test and Score (test_data)
+        \- Data Sample     -> Gradient Boosting -> Save Model (.pkcls)
+  Learners branches sur Test and Score :
+    Logistic Regression (L2, C_index 61)
+    kNN (k=5, euclidienne)  <- Preprocess (orange.preprocess.scale)
+    Tree (profondeur 100, min_leaf 2, min_internal 5, majorite 95 %)
+    Random Forest (100 arbres, min_samples_split 5, graine fixe)
+    Gradient Boosting (sklearn GB : 100 estimateurs, lr 0.1, depth 3)
+  Test and Score -> Confusion Matrix
+  Test and Score -> ROC Analysis (5 classifieurs superposes)
+
+REALISE :
+  - Typage explicite des variables (nuit et fraude en DiscreteVariable 0/1)
+  - Decoupage 75/25 stratifie a graine fixe, train/test separes (pas de fuite)
+  - Preprocess (scale) branche UNIQUEMENT sur le kNN
+  - 5 algorithmes compares (CA, Precision, Recall, F1, AUC, LogLoss, MCC,
+    Specificity)
+  - Evaluation visuelle : Confusion Matrix + ROC Analysis
+  - Export du meilleur modele via Save Model -> modele reutilisable produit
+    SANS UNE LIGNE DE CODE
+
+
+--------------------------------------------------------------------------------
+TP6 - CREER ET DEPLOYER UN MODELE AutoML
+Dossier : tp6_creer_auto_model/
+--------------------------------------------------------------------------------
+OBJECTIF : cycle AutoML complet 100 % local et open source : H2O-3 (serveur
+           Java + H2O Flow), recherche AutoML reproductible, leaderboard,
+           enregistrement dans MLflow, promotion, serving HTTP, mesure de
+           latence, puis meme chaine avec FLAML et comparaison. Inclut une
+           PANNE CONTROLEE pour reveler les dependances d'execution.
+
+OUTILS : Python 3.14.3, H2O-3 3.46.0.12 (Java 11.0.27, Jetty 9.4.57, port
+         54321), FLAML 2.7.0, MLflow 3.17.2, scikit-learn 1.9.1,
+         LightGBM 4.7.0, XGBoost 2.1.4, uvicorn 0.54.0, FastAPI 0.150.0,
+         cloudpickle 3.1.2, requests 2.34.2, joblib 1.6.0
+
+FICHIERS : src/h2o_automl.py | src/flaml_automl.py | src/client.py
+           reports/tp6_comparaison.md | model_flaml.pkl (44 Ko)
+           mlartifacts/2/models/ (3 modeles) | logs/ (12 journaux)
+
+RESULTATS H2O :
+  H2OAutoML(max_models=10, seed=42, exclude_algos=['DeepLearning'],
+            sort_metric='AUC')
+  projet AutoML_1_20261029_163654
+  leader StackedEnsemble_AllModels_1 : AUC 0.987597, logloss 0.090046
+  F1 test = 0.8561 | taille 4.72 Mo
+  registre : fraude-h2o v1 et v2
+
+RESULTATS FLAML :
+  FLAML(task='classification', metric='f1', time_budget=-1, max_iter=25, seed=42)
+  modele retenu : lgbm
+  F1 test = 0.8359 | taille 44 Ko
+  registre : fraude-flaml v1
+
+LATENCES (50 appels) :
+  H2O   mediane 265.1 ms | p95 476.1 ms  (port 8100)
+  FLAML mediane  11.8 ms | p95  19.7 ms  (port 8101)
+  -> facteur ~22 en faveur de FLAML
+
+PANNE CONTROLEE :
+  Apres redemarrage du serveur H2O, le endpoint 8100 renvoie HTTP 400
+  H2OKeyNotFoundArgumentException: Object 'StackedEnsemble_...' not found
+  in function: predict
+  -> FLAML non affecte (modele autonome)
+  -> rechargement OK apres relance de mlflow models serve
+  LECON : H2O depend d'un backend Java vivant, FLAML non.
+
+COMMANDES CLES :
+  java -jar $(python -c "import h2o,os;print(os.path.dirname(h2o.__file__))")/backend/bin/h2o.jar -port 54321
+  mlflow server --host 127.0.0.1 --port 5000
+  python src/h2o_automl.py ; python src/flaml_automl.py
+  MlflowClient().set_registered_model_alias('fraude-h2o','production',v)
+  mlflow models serve -m 'models:/fraude-h2o@production'   -p 8100 --env-manager local
+  mlflow models serve -m 'models:/fraude-flaml@production' -p 8101 --env-manager local
+  H2O Flow : getLeaderboard "AutoML_1_xxx@@fraude"
+
+COMPARATIF FINAL :
+  manuel (RF) F1 0.8669
+  H2O         F1 0.8561 | 265 ms | 4.5 Mo | dependance Java
+  FLAML       F1 0.8359 |  12 ms |  72 Ko | autonome
+
+ETAT : TP6 COMPLET, tous les livrables presents.
+
+
+--------------------------------------------------------------------------------
+TP7 - AUTOMATISER LES WORKFLOWS MLOps
+Dossier : tp7_automatisation_workflows/ (ne contient QUE l'enonce)
+Travail reel dans : tp4_versioning_donnees_DVC/tp-mlops/
+--------------------------------------------------------------------------------
+OBJECTIF : transformer le pipeline DVC du TP4 en workflow automatise avec
+           Prefect (orchestration Python, taches observables, reessais, regle
+           de qualite bloquante, cron + worker, UI port 4200) et Node-RED
+           (flux 1 = bouton de reentrainement via l'API Prefect ;
+            flux 2 = surveillance du modele toutes les 10 s + detection de
+            panne + journal reports/alertes.log), puis versionner le flux
+           low-code en JSON et rediger une synthese comparative
+           Prefect / Node-RED / CI (GitHub Actions).
+
+OUTILS : Prefect 3.9.0, Node-RED v5.0.9, Node.js v24.14.0, DVC 3.67.1,
+         MLflow 3.17.2, PyYAML, subprocess
+
+REALISE :
+  - flow_mlops.py : flow "reentrainement-fraude" avec 4 taches
+       rejouer_pipeline  @task(retries=2, retry_delay_seconds=10) -> dvc repro
+       lire_metriques
+       valider           seuil validation.seuil_f1 = 0.82 lu dans params.yaml
+       notifier
+  - Deploiement + worker OPERATIONNELS : ProcessWorker b61e7d7b... executant
+    des flow runs (smiling-heron, practical-skylark, girlish-chameleon)
+    avec set_working_directory, DVC en cache ("Stage 'entrainer' didn't
+    change") et "F1 0.8306 >= 0.82 : modele accepte"
+    -> Finished in state Completed()
+  - Work-pool type process nomme "pool-tp", cron "0 6 * * 1"
+  - Node-RED FLUX 1 construit et deploye (~/.node-red/flows.json, onglet
+    "Flux 1") :
+       inject "Lancer le reentrainement" (payload {})
+         -> http request POST http://127.0.0.1:4200/api/deployments/
+            e73f4f87-8c8f-4742-ad18-5d3312922c16/create_flow_run
+         -> change "Resume" (JSONata : 'Execution ' & payload.name &
+            ' creee, etat : ' & payload.state.name)
+         -> debug "Reponse de Prefect" (tostatus active)
+  - params.yaml aux valeurs de reference (n_estimators 300, max_depth 12,
+    seuil_f1 0.82) ; metrics.json F1 0.8636
+
+/!\ LACUNES DU TP7 (a completer) :
+  1. FLUX 2 NODE-RED ABSENT - pas d'onglet "Surveiller le modele", aucun
+     noeud switch / catch / write file. Surveillance + alerte + detection de
+     panne non faites (4 pts du bareme).
+  2. reports/alertes.log INEXISTANT (livrable explicite).
+  3. Le serving du modele pour le flux 2 a ECHOUE : endpoint_flaml.log
+     -> [Errno 48] address already in use sur le port 8101, return code 3.
+     Aucun POST /invocations dans ce journal.
+  4. Etape 3 (arret sur regle de qualite) NON TRACEE - aucun run Failed ni
+     message "modele refuse" dans worker.log (3 pts).
+  5. PAS DE VERSIONNEMENT - nodered/flows.json absent du depot (le flux n'est
+     que dans ~/.node-red/), et flow_mlops.py est encore non suivi par Git (??).
+     Le commit "auto: workflow Prefect et flux Node-RED" n'a jamais ete fait.
+  6. reports/tp7_synthese.md ABSENT - synthese comparative
+     Prefect / Node-RED / CI et les 7 questions non redigees.
+  7. Onglets Node-RED non renommes ("Flux 1" au lieu de
+     "Reentrainer d'un clic").
+
+
+--------------------------------------------------------------------------------
+TP8 - APPLIQUER DES TECHNIQUES XAI (EXPLICABILITE)
+Dossier : TP8_TECHNIQUE/  (dossier de LIVRABLES ; code execute depuis tp-mlops)
+--------------------------------------------------------------------------------
+OBJECTIF : expliquer UNE decision individuelle de detection de fraude avec
+           5 outils differents, puis verifier equite, fuite de donnees,
+           monotonie, et journaliser le tout.
+CAS D'ETUDE : dossier fictif "Mme Benali" -> 1 800 MAD, de nuit,
+              30 mois d'anciennete, 4 transactions/24 h
+
+NOTE : les scripts lisent models/model.pkl et data/transactions.csv qui
+       vivent dans tp4_versioning_donnees_DVC/tp-mlops (projet partage
+       depuis le TP4).
+
+OUTILS XAI :
+  SHAP 0.54.1       TreeExplainer, shap.Explanation, beeswarm, waterfall
+  LIME 0.2.0.1      LimeTabularExplainer
+  InterpretML 0.7.8 ExplainableBoostingClassifier (EBM)
+  scikit-learn      permutation_importance, partial_dependence,
+                    PartialDependenceDisplay, MDI (feature_importances_)
+  Fairlearn 0.15.0  MetricFrame, selection_rate, false_positive_rate
+  Orange3-Explain 0.6.11  Feature Importance, Explain Model, ICE,
+                          Explain Prediction (env ~/orange-env)
+  H2O 3.46 + H2OAutoML    predict_contributions (SHAP en log-cote)
+  Prefect           flow "controle-explicabilite" (garde-fou)
+  MLflow            experience tp8-explicabilite, run xai-foret-v1, tag revue
+  DVC + Git         dvc checkout, dvc repro, dvc.lock, params.yaml
+
+LES 14 SCRIPTS src/ :
+  xai_commun.py      module partage : charge model.pkl, split random_state=42,
+                     definit CAS (Benali)
+  xai_importance.py  MDI vs importance par permutation (n_repeats=10, f1)
+  xai_pdp.py         PDP + ICE sur montant / anciennete
+  xai_local.py       SHAP local, waterfall, verification de l'additivite
+  xai_global.py      SHAP global sur 400 points, beeswarm + nuage montant
+  xai_lime.py        LIME + test de stabilite (5 graines x voisinages 500/2000)
+  contrefactuel.py   recherche de contrefactuels par balayage
+                     (nuit=0, montant baisse, anciennete augmente)
+  fuite.py           injecte une colonne statut_enquete (fuite), reentraine
+  lisibles.py        logistique brute vs log10(montant) ;
+                     arbres profondeur 2/3/4/6/None ; export_text
+  ebm_monotonie.py   EBM + boosting avec/sans monotonic_cst=[1,-1,1,1]
+                     + modele substitut
+  equite.py          groupes A/B fictifs (proxy anciennete<24), metriques
+  h2o_xai.py         AutoML H2O (10 modeles) + predict_contributions + beeswarm
+  journaliser.py     log des 5 images + MODEL_CARD + metriques dans MLflow
+  flow_xai.py        garde-fou Prefect : liste blanche de variables +
+                     controle de concentration > 60 %
+
+LIVRABLES : COMPTE-RENDU-TP8.md (426 lignes, 15 etapes + 9 reponses)
+            MODEL_CARD.md (7 limites documentees)
+            data/benali.csv
+            workflows/explication-tp8.ows (19 widgets Orange)
+            reports/ : shap_global.png, shap_benali.png, shap_montant.png,
+                       pdp_ice.png, monotonie.png, h2o_shap.png
+
+RESULTATS :
+  - Modele de reference : F1 0.8636 / precision 0.8769 / rappel 0.8507
+  - VERIFICATION MANUELLE DE L'ADDITIVITE SHAP :
+    0.1153 + 0.3677 + 0.3555 + 0.0798 - 0.0284 = 0.8899
+  - COMPARATIF 5 OUTILS sur le meme dossier :
+    SHAP 0.890 | LIME 0.890 | EBM 0.984 | Orange (non releve) |
+    H2O XGBoost 0.996
+    -> diagnostic CONVERGENT : montant + nuit sont les facteurs decisifs
+  - DEMONSTRATION DE FUITE DE DONNEES : F1 artificiel 0.9323, detectee par
+    permutation (statut_enquete = 63.6 % de l'importance)
+  - GARDE-FOU PREFECT teste en VERT (Completed) ET en ROUGE
+    (Failed sur ValueError: variables non autorisees)
+  - EQUITE : ecart de faux positifs groupe A 1.08 % / groupe B 2.13 %,
+    proxy anciennete identifie
+  - FINDING METHODOLOGIQUE ORIGINAL : entre DVC v1 et v2, toutes les metriques
+    AGREGEES sont identiques mais la decision INDIVIDUELLE passe de 0.8899
+    a 0.6738 -> les metriques globales masquent la derive individuelle
+
+NOTE ENVIRONNEMENT : H2O 3.46 refuse Java 21 -> lance avec Java 11
+
+/!\ LACUNES DU TP8 :
+  - Etape 12 (Orange + Explain) marquee "a faire" : captures et valeurs
+    d'Explain Prediction non relevees
+  - reports/metrics.json reference par journaliser.py:10 mais absent du
+    dossier (il vit dans le projet DVC)
+  - MODEL_CARD.md : nom du binome incomplet
+  - Les chemins du .ows sont Windows (C:/Users/DELL/Downloads/tp_mlops/...)
+    -> workflow construit sur une autre machine
+
+
+--------------------------------------------------------------------------------
+TP9 - CONTENEURISER AVEC DOCKER ET DEPLOYER SUR KUBERNETES
+Dossier : tp9_conteneurs/   (depot Git, 1 commit)
+--------------------------------------------------------------------------------
+OBJECTIF : emballer la foret du TP3 dans une API FastAPI, construire une image
+           Docker, deployer sur un cluster kind, et demontrer 7 proprietes :
+           coherence, portabilite, cache de construction, evolutivite,
+           auto-reparation, mise a jour sans coupure, retour arriere.
+
+OUTILS :
+  Docker 24.0.2 (certaines mesures en 29), image de base python:3.12-slim
+  kubectl v1.37.2 | kind v0.33.0 (Kubernetes v1.37.0, cluster "tp-mlops")
+  fastapi 0.162.0 | uvicorn 0.54.0 | pydantic | Swagger UI /docs
+  scikit-learn 1.9.1 | pandas 3.1.0 | joblib 1.6.0 | numpy 2.5.4 (NON epingle)
+  Python 3.12 dans l'image vs 3.14.3 sur la machine
+  stdlib : socket (gethostname), urllib.request, collections.Counter, json, time
+  Environnement : macOS 12, Intel x86_64, 8 Go RAM, VM Docker 3.84 Go
+
+ARBORESCENCE fraude-api/ :
+  Dockerfile              python:3.12-slim, 8 etapes
+  requirements.txt        5 dependances epinglees
+  .dockerignore           .venv, data, __pycache__, .git
+  fraude-api-1.0.tar      504 Mo - archive docker save (gitignoree)
+  api/main.py             FastAPI : /health, /predict
+  api/client.py           client de charge, compte pods/versions/erreurs
+  models/model.pkl        8.1 Mo - la foret du TP3
+  k8s/deployment.yaml     2 replicas, readinessProbe, preStop, resources
+  k8s/service.yaml        port 80 -> targetPort 8000
+
+API - ENDPOINTS :
+  GET  /health   -> {statut, version, hote}   cible de la readinessProbe
+  POST /predict  entree {montant: float, anciennete: int, freq_24h: int,
+                         nuit: int}
+                 sortie {fraude: bool, probabilite: float, version, hote}
+
+TROIS VERSIONS D'IMAGE :
+  fraude-api:1.0   version initiale
+  fraude-api:2.0   VERSION modifiee
+  fraude-api:2.1   VOLONTAIREMENT CASSEE (models/modele.pkl, faute de frappe)
+                   -> FileNotFoundError -> CrashLoopBackOff
+
+METRIQUES MESUREES :
+  Probabilite venv / Docker / pod K8s      0.8899 IDENTIQUE PARTOUT
+  Taille image                             491 Mo (archive save 481 Mo)
+                                           ID 033016533cea inchange apres load
+  Construction initiale                    8 min 29 (enonce : 46 s)
+  Rebuild bon ordre                        2 s
+  Rebuild mauvais ordre (COPY . . avant
+  pip install)                             131 s  -> RAPPORT x65
+  Repartition de charge, 2 pods            94 requetes -> 43 / 51
+  Scale 2 -> 4 pods                        ~12 s ; repartition 9/12/9/5
+  Auto-reparation                           pod recree en ~10 s, pret en ~25 s
+  Rolling update 1.0 -> 2.0                327 requetes, 1 erreur
+                                           (timeout 2 s sous contention CPU)
+  Version cassee 2.1                       474 requetes, 0 ERREUR
+                                           CrashLoopBackOff
+                                           error: timed out waiting for the
+                                           condition
+                                           rollout undo -> revision 4
+
+OBJETS KUBERNETES UTILISES :
+  Deployment (apps/v1) : 2 replicas, labels/selector app: fraude-api,
+    readinessProbe httpGet /health:8000, lifecycle.preStop exec sleep 5,
+    imagePullPolicy: IfNotPresent,
+    resources requests 100m/256Mi - limits 500m/512Mi
+  Service (v1, ClusterIP) : port 80 -> targetPort 8000
+
+COMMANDES CLES :
+  docker build / run / save / load / logs / exec
+  kind create cluster --name tp-mlops
+  kind load docker-image fraude-api:1.0 --name tp-mlops
+  kubectl apply -f k8s/ | get pods | scale --replicas=4 | delete pod
+  kubectl port-forward service/fraude-api 8080:80
+  kubectl set image deployment/fraude-api api=fraude-api:2.0
+  kubectl rollout status | history | undo deployment/fraude-api
+  kubectl delete -f k8s/ ; kind delete cluster --name tp-mlops
+
+LES 20 ETAPES ont ete realisees, du docker run python:3.12-slim jusqu'au
+nettoyage. LES 8 QUESTIONS sont traitees avec sorties brutes a l'appui :
+image vs conteneur | role du == dans requirements | cache de couches |
+RUN vs CMD / 0.0.0.0 / EXPOSE | Deployment + Service + label |
+readinessProbe | preStop | tableau avantage/mesure
+
+POINTS DE QUALITE NOTABLES :
+  - Tableau explicite "Ecarts constates avec l'enonce" (6 ecarts, chacun
+    explique par les limites materielles)
+  - Adaptations macOS documentees : sed -i '' (BSD), kubectl et kind installes
+    depuis les binaires darwin/amd64 car Homebrew recompilait Kubernetes
+    depuis les sources
+
+/!\ LACUNES DU TP9 :
+  - LES 2 CAPTURES DEMANDEES SONT ABSENTES : captures/ ne contient que son
+    README.md. Le compte rendu reference captures/etape07-docker.png et
+    captures/etape14-kubernetes.png -> seul livrable manquant.
+  - Nom du binome : "Hatim Tajimi - (a completer)"
+
+
+================================================================================
+PARTIE 4 - COMPETENCES ET PRATIQUES MLOps MAITRISEES
+================================================================================
+
+1. SUIVI D'EXPERIENCES
+   - autolog et journalisation manuelle (params, metriques, tags, artefacts)
+   - runs parent / enfants imbriques
+   - recherche et tri automatiques des runs (search_runs order_by)
+   - traceabilite par tags : auteur, commit Git, jeu de donnees
+
+2. VERSIONNING
+   - code : Git (commits, tags, branches)
+   - donnees : DVC (pointeurs .dvc, cache, remotes)
+   - modeles : MLflow Model Registry (versions, alias)
+   - comprehension du probleme append-only de Git sur les gros fichiers
+
+3. PIPELINES REPRODUCTIBLES
+   - etapes decouplees communiquant par fichiers
+   - parametrage 100 % externalise (params.yaml, jamais de valeur codee en dur)
+   - DAG declaratif avec DVC (dvc.yaml) + cache intelligent
+   - packaging portable (MLproject, mlflow run)
+   - environnements figes (constraints.txt, requirements epingle)
+
+4. QUALITE ET GARDE-FOUS
+   - validation des donnees EN AMONT (6 controles, exit 1 si echec)
+   - regle de validation bloquante sur metrique (seuil_f1)
+   - promotion automatisee sans humain dans la boucle
+   - detection de fuite de donnees par permutation_importance
+   - signature de modele comme CONTRAT D'API (SCHEMA_ENFORCEMENT_FAILED)
+
+5. DEPLOIEMENT
+   - service HTTP (mlflow models serve, FastAPI + uvicorn)
+   - alias comme indirection de deploiement (staging / production)
+   - ROLLBACK EN UNE COMMANDE, sans toucher au code client
+   - conteneurisation Docker (optimisation du cache de couches)
+   - orchestration Kubernetes (replicas, probes, rolling update, undo)
+
+6. AUTOMATISATION
+   - orchestration Python avec reessais et observabilite (Prefect)
+   - planification cron + worker
+   - automatisation low-code et declenchement par API (Node-RED)
+   - experimentation sans commit (dvc exp run)
+
+7. AutoML
+   - plateforme lourde avec backend Java (H2O-3 + H2O Flow)
+   - AutoML leger et autonome (FLAML)
+   - low-code visuel (Orange3)
+   - ARBITRAGE : qualite vs latence vs taille vs dependances
+
+8. EXPLICABILITE ET ETHIQUE
+   - importance globale : MDI vs permutation
+   - effets marginaux : PDP et ICE
+   - attribution locale : SHAP (verification de l'additivite) et LIME
+     (test de stabilite)
+   - modeles intrinsequement lisibles : logistique, arbres peu profonds, EBM
+   - contraintes de monotonie metier
+   - contrefactuels ("que faut-il changer pour inverser la decision")
+   - equite par groupes (Fairlearn), detection de variables proxy
+   - MODEL CARD avec limites documentees
+
+9. ARBITRAGES D'INGENIEUR (le plus valorisant)
+   - taille / latence : 8.15 Mo et 48.9 ms -> 0.004 Mo et 5.1 ms
+     pour un F1 EQUIVALENT (2000x plus petit, 10x plus rapide)
+   - cout metier : optimisation du seuil FN=1000 / FP=50 MAD -> -63 % de cout
+   - mesure de la variance (10 decoupages, ecart-type du F1)
+   - etude d'ablation pour prouver l'apport d'une variable
+
+
+================================================================================
+PARTIE 5 - RECOMMANDATIONS POUR LE PROJET FINAL
+================================================================================
+
+CONSTAT : les 9 TP couvrent une chaine MLOps COMPLETE. Un projet de bonne
+qualite doit RASSEMBLER ces briques sur un cas metier UNIQUE et CREDIBLE,
+pas les rejouer separement.
+
+CE QUI EST DEJA SOLIDE (a reutiliser tel quel) :
+  - la discipline params.yaml / seuil de validation / exit code
+  - le trio Git + DVC + MLflow
+  - le pattern alias production/staging + rollback
+  - la chaine FastAPI -> Docker -> Kubernetes
+  - la demarche de mesure (latence mediane/p95, taille, cout metier)
+  - la rigueur des comptes rendus (ecarts avec l'enonce documentes,
+    pieges expliques, sorties brutes en annexe)
+
+CE QUI MANQUE ENCORE (a combler en priorite) :
+  1. TP7 incomplet -> c'est le TROU LE PLUS IMPORTANT :
+     - flux 2 Node-RED de surveillance (switch / catch / write file)
+     - reports/alertes.log
+     - demonstration d'un run REFUSE par la regle de qualite
+     - reports/tp7_synthese.md (comparatif Prefect / Node-RED / CI)
+     - versionnement du flux : nodered/flows.json dans le depot
+     - commit de flow_mlops.py (encore non suivi par Git)
+  2. Captures manquantes : TP9 (2 PNG) et TP8 etape 12 (Orange + Explain)
+  3. AUCUNE CI/CD reelle : pas de GitHub Actions ni de .gitlab-ci.yml
+     -> brique attendue dans un projet MLOps complet
+  4. Pas de monitoring de derive en production (data drift / concept drift),
+     alors que le TP8 a PRODUIT le finding parfait pour le justifier
+     (metriques agregees identiques mais decision individuelle qui passe de
+     0.8899 a 0.6738 entre DVC v1 et v2)
+  5. Pas de tests automatises (pytest) sur le code du pipeline ni sur l'API
+  6. Remote DVC uniquement local (/tmp/dvcstore) -> aucun remote distant reel
+  7. Dataset synthetique sur 8 TP sur 9 : seul le TP de synthese utilise de
+     vraies donnees ouvertes (CNOPS)
+
+ARCHITECTURE CIBLE SUGGEREE POUR LE PROJET :
+  Donnees reelles (data.gov.ma ou equivalent)
+    -> DVC (versioning + remote distant) + Git
+    -> pipeline dvc.yaml : valider -> preparer -> entrainer -> evaluer
+    -> MLflow : tracking + Model Registry + alias
+    -> comparaison manuel vs AutoML (FLAML) avec arbitrage justifie
+    -> XAI : SHAP global + local, equite Fairlearn, MODEL CARD
+    -> garde-fou de qualite bloquant (seuil F1 + controle d'explicabilite)
+    -> Prefect : reentrainement planifie + reessais + alerte
+    -> FastAPI -> Docker -> Kubernetes (probes, rolling update, rollback)
+    -> CI/CD GitHub Actions : lint + pytest + build image + push
+    -> monitoring de derive avec alerte (Node-RED ou Prefect)
+
+LES 3 ARGUMENTS LES PLUS FORTS A METTRE EN AVANT (deja demontres) :
+  1. Le modele 2000x plus petit et 10x plus rapide pour un F1 equivalent (TP2)
+  2. L'optimisation du seuil par cout metier : -63 % de cout reel (TP2)
+  3. La derive individuelle invisible dans les metriques agregees (TP8)
+
+
+================================================================================
+PARTIE 6 - FICHIERS VOLUMINEUX A NETTOYER
+================================================================================
+kubectl                               60 Mo  binaire a la racine, NON executable
+                                             (residu de telechargement, le vrai
+                                             est installe dans /usr/local/bin)
+fraude-api/fraude-api-1.0.tar        504 Mo  reproductible par docker save
+                                             (deja gitignore, suppression prevue
+                                             a l'etape de nettoyage du TP9)
+TP8_TECHNIQUE.zip                    1.4 Mo  doublon du dossier TP8_TECHNIQUE
+tp-mlops/prefect-server.log          2.3 Mo  journal
+
+-> ~565 Mo recuperables pour ~120 Mo de contenu reellement utile.
+
+================================================================================
+FIN DU DOCUMENT
+================================================================================

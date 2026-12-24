@@ -1,0 +1,8 @@
+.venv/
+mlflow.db
+mlartifacts/
+mlruns/
+mlflow-server.log
+serve.log
+__pycache__/
+.DS_Store

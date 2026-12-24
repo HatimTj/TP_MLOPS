@@ -1,0 +1,11 @@
+# Archives d'images Docker (volumineuses, exclues du rendu)
+*.tar
+
+# Environnements virtuels Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

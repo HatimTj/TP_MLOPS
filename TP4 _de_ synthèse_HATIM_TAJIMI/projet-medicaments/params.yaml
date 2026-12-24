@@ -1,0 +1,19 @@
+donnees:
+  fichier: data/brut/ref-des-medicaments-cnops-2014.csv   # export CSV du XLSX data.gov.ma (memes 5917 lignes)
+preparation:
+  test_size: 0.25            # part des lignes reservee a l'evaluation
+  random_state: 42            # graine du decoupage, imposee par l'enonce
+entrainement:
+  modele: hist_gb        # hist_gb (meilleur) | hist_gb_simple (reglage plus simple, passe quand meme) | arbre_simple (volontairement faible, refuse)
+  hist_gb:
+    max_iter: 300
+    max_depth: 6
+    learning_rate: 0.08
+  hist_gb_simple:
+    max_iter: 100                # reglage nettement plus leger, utilise comme 2e version du registre (phase D)
+    max_depth: 4
+    learning_rate: 0.1
+  arbre_simple:
+    max_depth: 2                 # arbre tres peu profond : refuse par la regle de validation (phase C, point 5)
+validation:
+  seuil_f1: 0.75               # sous ce seuil, le modele est refuse (jamais ecrit en dur dans le code)

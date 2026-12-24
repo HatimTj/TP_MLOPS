@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+mlflow_data/
+mlflow.db
+mlartifacts/
+models/
+data/interim/
+data/prepare/
+.DS_Store

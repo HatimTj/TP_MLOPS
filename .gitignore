@@ -1,6 +1,38 @@
-# Ce depot ne contient que l'archive des comptes rendus et du travail des TP.
-# Tout le reste du dossier de travail est ignore.
-*
-!.gitignore
-!README.md
-!TP-MLOps-HATIM-TAJIMI.zip
+# ---- Environnements et caches ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+node_modules/
+.expo/
+.DS_Store
+
+# ---- Suivi d'experiences et artefacts volumineux ----
+mlartifacts/
+mlruns/
+mlflow.db
+*.log
+h2o-server.log
+logs/
+
+# ---- Cache DVC (les pointeurs .dvc et dvc.lock sont versionnes) ----
+.dvc/cache/
+.dvc/tmp/
+dvcstore*/
+
+# ---- Images et binaires ----
+*.tar
+kubectl
+*.whl
+
+# ---- Secrets et bases locales (ne doivent jamais etre pousses) ----
+.env
+*.env
+certs/
+*.key
+*.pem
+*.crt
+db.sqlite3
+.git-sauvegarde-locale/

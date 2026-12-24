@@ -1,0 +1,4 @@
+[core]
+    remote = partage
+['remote "partage"']
+    url = G:\My Drive\dvcstore-tourisme

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuitées Maroc · rapport de projet</title>
+<meta name="claude:search" content="Rapport de synthèse d'un projet MLOps étudiant : prévision des nuitées hôtelières par destination au Maroc à partir des données du Ministère du Tourisme 2012-2020. Le lecteur y trouve la chaîne d'outils (Git, DVC, MLflow, FastAPI, Docker, Orange, KNIME), le pipeline DVC en cinq étapes, les huit variables, la comparaison de quatre algorithmes contre une référence de persistance, le quality gate, le registre de modèles et les limites assumées. Présenté comme un dossier technique numéroté, avec tableaux, schémas SVG et avancement par partie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Dossier technique : une colonne numérotée, filet latéral, encre froide + accent sarcelle */
+:root{
+  --papier:#f3f5f6;
+  --carte:#ffffff;
+  --encre:#16212b;
+  --encre-douce:#55656f;
+  --filet:#d5dcdf;
+  --accent:#0f6b6b;
+  --accent-faible:#e2eeee;
+  --ok:#2d6a3e;
+  --alerte:#8d5a06;
+  --refus:#9c3327;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --papier:#101a20;
+    --carte:#17242c;
+    --encre:#e6edf0;
+    --encre-douce:#9bacb5;
+    --filet:#2b3b45;
+    --accent:#4fc3bd;
+    --accent-faible:#1b3238;
+    --ok:#6cc48a;
+    --alerte:#dfab52;
+    --refus:#e8847a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --papier:#101a20;
+  --carte:#17242c;
+  --encre:#e6edf0;
+  --encre-douce:#9bacb5;
+  --filet:#2b3b45;
+  --accent:#4fc3bd;
+  --accent-faible:#1b3238;
+  --ok:#6cc48a;
+  --alerte:#dfab52;
+  --refus:#e8847a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--papier);color:var(--encre);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+  font-size:16px;line-height:1.6;
+}
+.enveloppe{max-width:62rem;margin:0 auto;padding:0 20px 80px}
+h1,h2,h3{font-family:Fraunces,Georgia,"Times New Roman",serif;text-wrap:balance;line-height:1.15;margin:0}
+code,pre,.num{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* en-tête */
+header{padding:56px 0 28px;border-bottom:2px solid var(--encre)}
+.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:clamp(2rem,5.5vw,3.1rem);font-weight:700;margin:.3em 0 .25em}
+.sous{font-size:1.06rem;color:var(--encre-douce);max-width:62ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:22px;font-size:.84rem;color:var(--encre-douce)}
+.meta b{color:var(--encre);font-weight:600}
+
+/* sommaire */
+nav.som{margin:26px 0 0;padding:16px 18px;background:var(--carte);border:1px solid var(--filet);border-radius:3px}
+nav.som ol{margin:0;padding-left:1.4em;columns:2;column-gap:28px;font-size:.88rem}
+nav.som li{margin:.18em 0;break-inside:avoid}
+nav.som a{color:var(--encre);text-decoration:none;border-bottom:1px solid transparent}
+nav.som a:hover,nav.som a:focus{border-bottom-color:var(--accent);color:var(--accent)}
+@media(max-width:620px){nav.som ol{columns:1}}
+
+/* sections */
+section{margin-top:52px;scroll-margin-top:16px}
+section>h2{font-size:1.5rem;font-weight:600;display:flex;align-items:baseline;gap:.6em}
+section>h2 .n{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--accent);font-weight:600;letter-spacing:.06em;flex:none}
+section>h2+p{margin-top:.7em}
+h3{font-size:1.08rem;font-weight:600;margin:30px 0 10px}
+p,ul,ol{max-width:68ch}
+ul,ol{padding-left:1.25em}
+li{margin:.3em 0}
+hr{border:0;border-top:1px solid var(--filet);margin:34px 0}
+
+/* tuiles */
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:26px 0}
+.tuile{background:var(--carte);border:1px solid var(--filet);border-left:3px solid var(--accent);border-radius:3px;padding:14px 16px}
+.tuile .v{font-family:"IBM Plex Mono",monospace;font-size:1.5rem;font-weight:600;letter-spacing:-.02em;display:block}
+.tuile .l{font-size:.76rem;color:var(--encre-douce);margin-top:2px;display:block;line-height:1.35}
+
+/* tableaux */
+.scroll{overflow-x:auto;margin:18px 0;border:1px solid var(--filet);border-radius:3px;background:var(--carte)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:30rem}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--filet);vertical-align:top}
+thead th{background:var(--accent-faible);font-weight:600;font-size:.76rem;letter-spacing:.05em;text-transform:uppercase;color:var(--encre);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.vedette td{background:var(--accent-faible);font-weight:600}
+
+/* pastilles */
+.pastille{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;letter-spacing:.02em}
+.p-ok{background:var(--ok);color:var(--papier)}
+.p-att{background:var(--alerte);color:var(--papier)}
+.p-ref{background:var(--refus);color:var(--papier)}
+.p-neutre{background:var(--filet);color:var(--encre)}
+
+/* code */
+pre{background:var(--carte);border:1px solid var(--filet);border-left:3px solid var(--encre-douce);border-radius:3px;padding:13px 15px;overflow-x:auto;font-size:.82rem;line-height:1.65;margin:16px 0}
+pre b{color:var(--accent);font-weight:600}
+pre i{color:var(--encre-douce);font-style:normal}
+p code,li code,td code{background:var(--accent-faible);padding:1px 5px;border-radius:2px;font-size:.86em}
+
+/* encadré */
+.note{background:var(--carte);border:1px solid var(--filet);border-left:3px solid var(--alerte);border-radius:3px;padding:14px 16px;margin:20px 0;font-size:.9rem}
+.note.lim{border-left-color:var(--refus)}
+.note.bon{border-left-color:var(--ok)}
+.note strong{display:block;margin-bottom:4px}
+.note p{max-width:none;margin:.4em 0 0}
+
+/* barres */
+.barres{margin:18px 0;display:grid;gap:9px}
+.bl{display:grid;grid-template-columns:minmax(9rem,11rem) 1fr 3.4rem;gap:12px;align-items:center;font-size:.85rem}
+.bl .nom{color:var(--encre-douce)}
+.bl .nom.fort{color:var(--encre);font-weight:600}
+.piste{position:relative;height:22px;background:var(--filet);border-radius:2px}
+.rempli{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:2px}
+.rempli.ref{background:var(--encre-douce)}
+.rempli.mauvais{background:var(--refus)}
+.bl .val{font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-variant-numeric:tabular-nums;color:var(--encre);text-align:right}
+
+/* figures */
+figure{margin:24px 0;padding:0}
+figure svg{display:block;max-width:100%;height:auto;margin:0 auto;color:var(--encre)}
+figcaption{font-size:.8rem;color:var(--encre-douce);margin-top:10px;text-align:center;max-width:62ch;margin-left:auto;margin-right:auto}
+
+/* grille deux colonnes */
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px;margin:20px 0}
+.carte{background:var(--carte);border:1px solid var(--filet);border-radius:3px;padding:15px 17px}
+.carte h4{margin:0 0 6px;font-size:.95rem;font-family:"IBM Plex Sans",sans-serif;font-weight:600}
+.carte p{margin:0;font-size:.87rem;color:var(--encre-douce);max-width:none}
+
+footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--filet);font-size:.8rem;color:var(--encre-douce)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="enveloppe">
+
+<header>
+  <div class="eyebrow">EMSI 5AISDR1 · Déploiement d'applications intelligentes</div>
+  <h1>Prévision des nuitées touristiques au Maroc</h1>
+  <p class="sous">Une chaîne MLOps complète, de la donnée publique du Ministère du Tourisme jusqu'au modèle promu en production : versionnement, pipeline reproductible, suivi des expériences, porte de qualité automatique et registre de modèles.</p>
+  <div class="meta">
+    <span><b>Dépôt</b> houssam-git/tourisme-maroc</span>
+    <span><b>Données</b> MTAESS · data.gov.ma · 2012&ndash;2020 · ODbL</span>
+    <span><b>Équipe</b> Houssam · Hatim · Saad</span>
+    <span><b>État</b> parties 1 et 2 fusionnées, partie 3 en attente</span>
+  </div>
+  <nav class="som" aria-label="Sommaire">
+    <ol>
+      <li><a href="#probleme">Le problème et pourquoi il est difficile</a></li>
+      <li><a href="#donnees">Les données</a></li>
+      <li><a href="#outils">La chaîne d'outils</a></li>
+      <li><a href="#parties">Qui a fait quoi, et où en est-on</a></li>
+      <li><a href="#pipeline">Le pipeline DVC en cinq étapes</a></li>
+      <li><a href="#variables">Les huit variables et la cible</a></li>
+      <li><a href="#resultats">Résultats : quatre algorithmes contre la persistance</a></li>
+      <li><a href="#gate">Le quality gate</a></li>
+      <li><a href="#registre">Registre, alias et retour arrière</a></li>
+      <li><a href="#limites">Limites assumées</a></li>
+      <li><a href="#reproduire">Reproduire le projet</a></li>
+      <li><a href="#reste">Ce qu'il reste à faire</a></li>
+    </ol>
+  </nav>
+</header>
+
+<div class="tuiles">
+  <div class="tuile"><span class="v">12</span><span class="l">destinations suivies</span></div>
+  <div class="tuile"><span class="v">108</span><span class="l">lignes (12 × 9 ans)</span></div>
+  <div class="tuile"><span class="v">5</span><span class="l">étapes de pipeline DVC</span></div>
+  <div class="tuile"><span class="v">8</span><span class="l">variables explicatives</span></div>
+  <div class="tuile"><span class="v">3,18 %</span><span class="l">MAPE du modèle en production</span></div>
+  <div class="tuile"><span class="v">20</span><span class="l">tests automatiques, tous verts</span></div>
+</div>
+
+<section id="probleme">
+  <h2><span class="n">01</span> Le problème et pourquoi il est difficile</h2>
+  <p>Pour chaque destination touristique marocaine, prévoir le nombre de <strong>nuitées hôtelières de l'année suivante</strong> à partir de son historique de nuitées et de sa capacité en lits. Un établissement, une région ou le ministère s'en sert pour dimensionner l'offre.</p>
+  <p>Trois difficultés commandent toutes les décisions techniques du projet :</p>
+  <ul>
+    <li><strong>Les destinations ne sont pas comparables en volume.</strong> Marrakech dépasse 8,3 millions de nuitées, Meknès tourne autour de 250 000. Prédire un nombre absolu ferait écraser les petites destinations par les grandes. On prédit donc une <strong>croissance en logarithme</strong>, qui met tout le monde à la même échelle.</li>
+    <li><strong>L'historique est très court.</strong> Neuf années, douze destinations : 108 lignes au total, dont 60 seulement servent à l'entraînement. Aucun modèle lourd n'a de place ici, et il n'y a pas assez de données pour un jeu de validation séparé en plus du test.</li>
+    <li><strong>2020 casse tout.</strong> La fermeture des frontières fait chuter les nuitées de plus de 70 %. Plutôt que d'écarter cette année, le projet s'en sert comme <strong>cas réel de dérive</strong> : elle n'entraîne rien, ne choisit rien, mais elle est mesurée et journalisée.</li>
+  </ul>
+</section>
+
+<section id="donnees">
+  <h2><span class="n">02</span> Les données</h2>
+  <p>Deux tableaux XLSX publiés par le Ministère du Tourisme, de l'Artisanat et de l'Économie Sociale et Solidaire sur <code>data.gov.ma</code>, sous licence ODbL : les <strong>nuitées par destination</strong> et la <strong>capacité en lits par destination</strong>, de 2012 à 2020.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Élément</th><th>Détail</th></tr></thead>
+      <tbody>
+        <tr><td>Source</td><td>2 tableaux XLSX MTAESS (nuitées, lits) &mdash; téléchargés par <code>src/telecharger.py</code></td></tr>
+        <tr><td>Volume</td><td>12 destinations × 9 ans = <span class="num">108</span> lignes, aucune valeur manquante après fusion</td></tr>
+        <tr><td>Entraînement</td><td>années prédites <span class="num">2014&ndash;2018</span> &mdash; <span class="num">60</span> lignes</td></tr>
+        <tr><td>Test</td><td>année prédite <span class="num">2019</span> &mdash; <span class="num">12</span> lignes</td></tr>
+        <tr><td>Suivi de dérive</td><td>année prédite <span class="num">2020</span> &mdash; <span class="num">12</span> lignes, jamais utilisées pour entraîner ni choisir</td></tr>
+        <tr><td>Versionnement</td><td><code>data/brut</code> suivi par DVC, remote sur un dossier Google Drive partagé</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Deux pièges résolus à l'ingestion</h3>
+  <ul>
+    <li>La même ville s'écrit <code>Agadir+Taghazout</code> dans le fichier des lits et <code>Agadir-Taghazout</code> dans celui des nuitées. Une fonction de normalisation des clés les rapproche ; sans elle, la destination disparaissait de la jointure.</li>
+    <li><strong>Ifrane</strong> figure dans les lits mais pas dans les nuitées. Sans historique de nuitées, aucune prévision n'est possible : la destination est écartée. D'où <strong>12 destinations et non 13</strong>.</li>
+  </ul>
+  <div class="note bon">
+    <strong>Vérification de l'intégrité</strong>
+    <p>Les 216 valeurs de <code>data/interim/tourisme.csv</code> (108 lignes × nuitées + lits) ont été comparées une par une aux cellules des deux fichiers Excel d'origine : <strong>zéro écart</strong>. L'empreinte DVC du dossier brut correspond aux fichiers téléchargés depuis data.gov.ma.</p>
+  </div>
+</section>
+
+<section id="outils">
+  <h2><span class="n">03</span> La chaîne d'outils</h2>
+  <p>Sept outils, chacun avec un rôle qu'aucun autre ne remplit. Le point important est la frontière entre Git et DVC : Git versionne ce qui est léger et lisible, DVC versionne ce qui est lourd et binaire.</p>
+  <figure>
+    <svg viewBox="0 0 860 240" role="img" aria-label="Le code et les paramètres vont dans Git, les données brutes et le modèle dans DVC ; le pipeline DVC produit un run MLflow, dont le modèle validé est servi par FastAPI dans Docker et consommé par KNIME.">
+      <defs>
+        <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <polygon points="0,1 10,5 0,9" fill="currentColor"></polygon>
+        </marker>
+      </defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.2">
+        <rect x="14" y="20" width="150" height="46" rx="3"></rect>
+        <rect x="14" y="96" width="150" height="46" rx="3"></rect>
+        <rect x="14" y="172" width="150" height="46" rx="3"></rect>
+        <rect x="250" y="96" width="166" height="46" rx="3" stroke-width="2" stroke="#0f6b6b"></rect>
+        <rect x="500" y="20" width="150" height="46" rx="3"></rect>
+        <rect x="500" y="96" width="150" height="46" rx="3" stroke-width="2" stroke="#0f6b6b"></rect>
+        <rect x="500" y="172" width="150" height="46" rx="3"></rect>
+        <rect x="732" y="96" width="114" height="46" rx="3"></rect>
+      </g>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor" text-anchor="middle">
+        <text x="89" y="39">Git</text><text x="89" y="56" font-size="10.5" opacity=".7">code, params, dvc.lock</text>
+        <text x="89" y="115">DVC</text><text x="89" y="132" font-size="10.5" opacity=".7">XLSX bruts, modèle</text>
+        <text x="89" y="191">Orange</text><text x="89" y="208" font-size="10.5" opacity=".7">exploration visuelle</text>
+        <text x="333" y="115" font-weight="600">pipeline dvc repro</text><text x="333" y="132" font-size="10.5" opacity=".7">5 étapes</text>
+        <text x="575" y="39">MLflow</text><text x="575" y="56" font-size="10.5" opacity=".7">runs, métriques</text>
+        <text x="575" y="115" font-weight="600">Registre</text><text x="575" y="132" font-size="10.5" opacity=".7">@staging / @production</text>
+        <text x="575" y="191">FastAPI + Docker</text><text x="575" y="208" font-size="10.5" opacity=".7">5 routes HTTP</text>
+        <text x="789" y="121">KNIME</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.2" marker-end="url(#fl)" fill="none">
+        <path d="M164 43 L206 43 L206 112 L246 112"></path>
+        <path d="M164 119 L246 119"></path>
+        <path d="M164 195 L206 195 L206 126 L246 126"></path>
+        <path d="M416 112 L456 112 L456 43 L496 43"></path>
+        <path d="M416 119 L496 119"></path>
+        <path d="M575 66 L575 92"></path>
+        <path d="M575 142 L575 168"></path>
+        <path d="M650 195 L700 195 L700 126 L728 126"></path>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity=".75">
+        <text x="212" y="38">versionne</text>
+        <text x="170" y="134">dvc pull</text>
+        <text x="462" y="38">journalise</text>
+        <text x="585" y="84">si gate accepte</text>
+        <text x="585" y="162">charge @production</text>
+        <text x="662" y="190">appelle</text>
+      </g>
+    </svg>
+    <figcaption>Git et DVC alimentent le même pipeline ; MLflow reçoit chaque exécution, et seul un modèle qui passe le quality gate entre au registre et devient servable.</figcaption>
+  </figure>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Outil</th><th>Rôle</th><th>Pourquoi celui-là</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Git</strong></td><td>code, <code>params.yaml</code>, fichiers <code>.dvc</code>, <code>dvc.lock</code></td><td>Standard du versionnement de code ; incapable de gérer des binaires lourds, d'où DVC à côté.</td></tr>
+        <tr><td><strong>DVC</strong></td><td>versionne les XLSX bruts et le modèle ; définit le pipeline</td><td>Garde Git léger en n'y stockant que des empreintes, et sait réexécuter seulement les étapes dont une dépendance a changé.</td></tr>
+        <tr><td><strong>Orange</strong></td><td>exploration visuelle avant modélisation</td><td>Permet de voir la rupture de 2020 et le classement des destinations sans écrire une ligne de code.</td></tr>
+        <tr><td><strong>MLflow</strong></td><td>suivi des runs, métriques, registre, alias</td><td>Seul outil du projet qui relie une métrique, un modèle sérialisé et un commit Git dans le même enregistrement.</td></tr>
+        <tr><td><strong>FastAPI</strong></td><td>sert le modèle <code>@production</code></td><td>Validation automatique des entrées et documentation OpenAPI générée, sans code supplémentaire.</td></tr>
+        <tr><td><strong>Docker</strong></td><td>services <code>mlflow</code> (5000) et <code>api</code> (8000)</td><td>Rend le déploiement identique sur la machine de chacun et sur un serveur.</td></tr>
+        <tr><td><strong>KNIME</strong></td><td>client métier : bulletin Excel des prévisions</td><td>Un utilisateur non développeur consomme l'API et obtient un fichier qu'il sait lire.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="parties">
+  <h2><span class="n">04</span> Qui a fait quoi, et où en est-on</h2>
+  <p>Le dépôt compte <span class="num">12</span> commits sur <code>main</code> et <span class="num">632</span> lignes de Python. Les parties 1 et 2 sont fusionnées dans <code>main</code> ; la partie 3 n'y est pas encore arrivée.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Partie</th><th>Auteur</th><th>Livrables</th><th>État</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>1 &mdash; Données</strong></td><td>Houssam</td>
+          <td><code>telecharger.py</code>, <code>ingerer.py</code>, <code>preparer.py</code>, <code>variables.py</code>, <code>inspecter.py</code>, <code>tests/</code>, <code>data/brut.dvc</code>, workflow Orange et captures</td>
+          <td><span class="pastille p-ok">fusionné</span></td>
+        </tr>
+        <tr>
+          <td><strong>2 &mdash; Modèles et pipeline</strong></td><td>Hatim</td>
+          <td><code>dvc.yaml</code>, <code>dvc.lock</code>, <code>modeles.py</code>, <code>entrainer.py</code>, <code>evaluer.py</code>, <code>valider.py</code>, <code>comparer.py</code>, <code>promouvoir.py</code>, <code>reports/</code></td>
+          <td><span class="pastille p-ok">fusionné</span></td>
+        </tr>
+        <tr>
+          <td><strong>3 &mdash; Service et déploiement</strong></td><td>Saad</td>
+          <td><code>api/main.py</code> (5 routes), <code>Dockerfile</code>, <code>docker-compose.yml</code>, CI GitHub Actions, workflow KNIME</td>
+          <td><span class="pastille p-att">pas encore poussé</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    <strong>Vérifié sur le dépôt distant</strong>
+    <p>Le dépôt n'expose que trois branches &mdash; <code>main</code>, <code>houssam</code>, <code>hatim</code> &mdash; et aucun des quatre fichiers de la partie 3 n'est présent sur <code>main</code>. Des commits locaux ne sont visibles par l'équipe qu'après un <code>git push</code>.</p>
+  </div>
+</section>
+
+<section id="pipeline">
+  <h2><span class="n">05</span> Le pipeline DVC en cinq étapes</h2>
+  <p>Une seule commande, <code>dvc repro</code>, rejoue tout le projet. DVC compare les empreintes des dépendances de chaque étape et ne réexécute que celles qui ont réellement changé. C'est ce qui rend le résultat reproductible : le même commit et les mêmes données donnent les mêmes chiffres.</p>
+  <figure>
+    <svg viewBox="0 0 860 150" role="img" aria-label="Cinq étapes enchaînées : ingerer produit tourisme.csv, preparer produit les jeux train, test et suivi, entrainer produit model.pkl et run.json, evaluer produit metrics.json, valider produit decision.json ou s'arrête en erreur.">
+      <g fill="none" stroke="currentColor" stroke-width="1.2">
+        <rect x="10" y="40" width="140" height="44" rx="3"></rect>
+        <rect x="182" y="40" width="140" height="44" rx="3"></rect>
+        <rect x="354" y="40" width="140" height="44" rx="3"></rect>
+        <rect x="526" y="40" width="140" height="44" rx="3"></rect>
+        <rect x="698" y="40" width="152" height="44" rx="3" stroke-width="2" stroke="#0f6b6b"></rect>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="12" fill="currentColor" text-anchor="middle">
+        <text x="80" y="60">ingerer</text><text x="252" y="60">preparer</text><text x="424" y="60">entrainer</text><text x="596" y="60">evaluer</text><text x="774" y="60" font-weight="600">valider</text>
+      </g>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="10" fill="currentColor" opacity=".72" text-anchor="middle">
+        <text x="80" y="76">XLSX → table longue</text>
+        <text x="252" y="76">variables + découpage</text>
+        <text x="424" y="76">run MLflow + modèle</text>
+        <text x="596" y="76">MAPE, WAPE, dérive</text>
+        <text x="774" y="76">quality gate</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#fl2)">
+        <defs><marker id="fl2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" fill="currentColor"></polygon></marker></defs>
+        <path d="M150 62 L178 62"></path><path d="M322 62 L350 62"></path><path d="M494 62 L522 62"></path><path d="M666 62 L694 62"></path>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity=".7" text-anchor="middle">
+        <text x="80" y="108">tourisme.csv</text>
+        <text x="252" y="108">train / test / suivi</text>
+        <text x="424" y="108">model.pkl · run.json</text>
+        <text x="596" y="108">metrics.json · png</text>
+        <text x="774" y="108">decision.json</text>
+      </g>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="#0f6b6b" text-anchor="middle">
+        <text x="774" y="130">refus → exit 1</text>
+      </g>
+    </svg>
+    <figcaption>Chaque étape déclare ses dépendances, ses paramètres et ses sorties dans <code>dvc.yaml</code> : changer <code>seuil_max</code> ne réexécute que <code>valider</code>, changer l'algorithme réexécute à partir de <code>entrainer</code>.</figcaption>
+  </figure>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Étape</th><th>Dépend de</th><th>Paramètres</th><th>Produit</th></tr></thead>
+      <tbody>
+        <tr><td><code>ingerer</code></td><td><code>data/brut</code>, <code>ingerer.py</code>, <code>variables.py</code></td><td><code>donnees</code></td><td><code>data/interim/tourisme.csv</code></td></tr>
+        <tr><td><code>preparer</code></td><td><code>tourisme.csv</code>, <code>preparer.py</code></td><td><code>preparation</code></td><td><code>data/prepare/</code></td></tr>
+        <tr><td><code>entrainer</code></td><td><code>data/prepare</code>, <code>modeles.py</code></td><td><code>entrainement</code>, <code>mlflow</code></td><td><code>models/model.pkl</code>, <code>reports/run.json</code></td></tr>
+        <tr><td><code>evaluer</code></td><td><code>model.pkl</code>, <code>data/prepare</code>, <code>run.json</code></td><td>&mdash;</td><td><code>reports/metrics.json</code>, <code>reports/evaluation.png</code></td></tr>
+        <tr><td><code>valider</code></td><td><code>metrics.json</code>, <code>run.json</code></td><td><code>validation</code>, <code>mlflow</code></td><td><code>reports/decision.json</code> &mdash; ou <code>exit 1</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Les rapports JSON et l'image sont déclarés <code>cache: false</code> : ils restent lisibles directement dans Git, donc visibles dans une pull request, au lieu de disparaître dans le cache DVC.</p>
+  <h3>Le lien entre les deux systèmes de suivi</h3>
+  <p><code>reports/run.json</code> est la pièce qui relie DVC et MLflow. Il contient le <code>run_id</code> MLflow, l'URI du modèle et le nom de l'algorithme, et il est à la fois une sortie de <code>entrainer</code> et une dépendance de <code>evaluer</code> et <code>valider</code>. Les trois étapes écrivent donc dans le <strong>même run MLflow</strong>, et chaque version du registre porte en étiquette le commit Git qui l'a produite.</p>
+  <pre>{
+  "run_id": "2004550ed187487291ceb615ae05734c",
+  "model_uri": "models:/m-7dc3f3e80f984be0bd0eb431a358429b",
+  "algorithme": "arbre_decision"
+}</pre>
+</section>
+
+<section id="variables">
+  <h2><span class="n">06</span> Les huit variables et la cible</h2>
+  <p>La cible est <code>log(nuitées N+1 / nuitées N)</code> : la croissance en logarithme d'une année sur l'autre. Ce choix est ce qui rend Marrakech et Meknès comparables dans le même modèle.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Variable</th><th>Ce qu'elle mesure</th></tr></thead>
+      <tbody>
+        <tr><td><code>log_nuitees</code></td><td>la taille de la destination, à l'échelle logarithmique</td></tr>
+        <tr><td><code>croissance_1</code></td><td>la croissance de l'année écoulée</td></tr>
+        <tr><td><code>croissance_2</code></td><td>celle de l'année précédente, pour voir une tendance</td></tr>
+        <tr><td><code>log_lits</code></td><td>la capacité d'accueil</td></tr>
+        <tr><td><code>croissance_lits</code></td><td>l'investissement récent en capacité</td></tr>
+        <tr><td><code>occupation</code></td><td>nuitées ÷ (lits × 365) : la saturation de l'offre</td></tr>
+        <tr><td><code>part_nationale</code></td><td>le poids de la destination dans le total du pays</td></tr>
+        <tr><td><code>croissance_nationale</code></td><td>la conjoncture nationale de l'année</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note bon">
+    <strong>Trois garde-fous contre la fuite de données</strong>
+    <p>Pour l'année N, aucune variable n'utilise une information postérieure à N. Un test <code>meme_suite(k)</code> annule la variable quand une année manque dans l'historique, au lieu de calculer une croissance sur un trou. L'imputation des valeurs manquantes (<code>croissance_2</code> manque 12 fois sur 60) apprend sa médiane <strong>sur l'entraînement seul</strong>. Et les découpages train, test et suivi ne se chevauchent jamais : ils sont séparés par année prédite.</p>
+  </div>
+</section>
+
+<section id="resultats">
+  <h2><span class="n">07</span> Résultats : quatre algorithmes contre la persistance</h2>
+  <p>Avant tout modèle, il fallait une référence honnête. Celle du projet est la <strong>persistance</strong> : « les nuitées de l'année prochaine seront celles de cette année ». Une règle sans apprentissage, que tout modèle doit battre pour mériter d'exister.</p>
+  <div class="barres" role="img" aria-label="MAPE sur le test 2019 : persistance 4,32 %, ridge 5,43 %, hist gradient boosting 4,70 %, forêt aléatoire 3,18 %, arbre de décision 2,98 %.">
+    <div class="bl"><span class="nom">persistance</span><span class="piste"><span class="rempli ref" style="width:79.6%"></span></span><span class="val">0.0432</span></div>
+    <div class="bl"><span class="nom">ridge</span><span class="piste"><span class="rempli mauvais" style="width:100%"></span></span><span class="val">0.0543</span></div>
+    <div class="bl"><span class="nom">hist_gradient_boosting</span><span class="piste"><span class="rempli mauvais" style="width:86.6%"></span></span><span class="val">0.0470</span></div>
+    <div class="bl"><span class="nom fort">foret_aleatoire</span><span class="piste"><span class="rempli" style="width:58.6%"></span></span><span class="val">0.0318</span></div>
+    <div class="bl"><span class="nom fort">arbre_decision</span><span class="piste"><span class="rempli" style="width:54.9%"></span></span><span class="val">0.0298</span></div>
+  </div>
+  <p style="font-size:.82rem;color:var(--encre-douce)">Erreur moyenne en pourcentage (MAPE) sur les 12 destinations de l'année de test 2019. Plus la barre est courte, mieux c'est ; la barre grise est la référence sans apprentissage.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Modèle</th><th class="num">MAPE</th><th class="num">WAPE</th><th>Quality gate</th></tr></thead>
+      <tbody>
+        <tr><td>persistance <em>(référence)</em></td><td class="num">0.0432</td><td class="num">0.0445</td><td><span class="pastille p-neutre">référence</span></td></tr>
+        <tr><td>ridge</td><td class="num">0.0543</td><td class="num">0.0440</td><td><span class="pastille p-ref">refusé</span></td></tr>
+        <tr><td>hist_gradient_boosting</td><td class="num">0.0470</td><td class="num">0.0342</td><td><span class="pastille p-ref">refusé</span></td></tr>
+        <tr class="vedette"><td>foret_aleatoire &mdash; v1</td><td class="num">0.0318</td><td class="num">0.0184</td><td><span class="pastille p-ok">accepté → @production</span></td></tr>
+        <tr><td>arbre_decision &mdash; v2</td><td class="num">0.0298</td><td class="num">0.0209</td><td><span class="pastille p-ok">accepté → @staging</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Deux algorithmes sur quatre sont battus par la règle triviale.</strong> C'est un résultat, pas un échec : entre 2012 et 2019 le tourisme marocain progressait très régulièrement, d'environ 4 % par an, si bien que « comme l'année dernière » est déjà une bonne prévision. La forêt aléatoire divise malgré tout l'erreur par 1,36 par rapport à la persistance.</p>
+  <p>La comparaison des quatre algorithmes est journalisée dans une expérience MLflow séparée, <code>tourisme-exploration</code>, pour ne pas polluer l'historique officiel de <code>tourisme-pipeline</code> et n'écrire jamais dans le registre.</p>
+  <h3>Pourquoi ces quatre-là</h3>
+  <div class="duo">
+    <div class="carte"><h4>ridge</h4><p>Le modèle linéaire régularisé : la famille la plus simple, avec un imputeur par la médiane puisqu'une régression ne tolère aucune valeur manquante.</p></div>
+    <div class="carte"><h4>arbre_decision</h4><p>Un seul arbre, très peu profond, entièrement lisible. Sur 60 lignes d'entraînement, c'est déjà beaucoup de capacité.</p></div>
+    <div class="carte"><h4>foret_aleatoire</h4><p>Une moyenne de 300 arbres : la variance baisse sans qu'on ait à régler grand-chose. Le meilleur compromis ici.</p></div>
+    <div class="carte"><h4>hist_gradient_boosting</h4><p>Le plus puissant des quatre sur le papier, et le plus avide de données : il sur-apprend visiblement sur 60 lignes.</p></div>
+  </div>
+</section>
+
+<section id="gate">
+  <h2><span class="n">08</span> Le quality gate</h2>
+  <p>C'est la pièce qui distingue un projet MLOps d'un notebook : <strong>aucun modèle n'entre au registre sans avoir passé un contrôle automatique</strong>. Le script <code>src/valider.py</code> impose deux conditions, et les deux doivent être vraies.</p>
+  <figure>
+    <svg viewBox="0 0 660 200" role="img" aria-label="Le gate vérifie que la MAPE est inférieure au seuil maximum et inférieure à la MAPE de la persistance ; si les deux conditions passent, le modèle est enregistré avec l'alias staging, sinon le script sort en erreur et dvc repro échoue.">
+      <defs><marker id="fl3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" fill="currentColor"></polygon></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.2">
+        <rect x="10" y="78" width="124" height="44" rx="3"></rect>
+        <rect x="196" y="22" width="206" height="38" rx="3"></rect>
+        <rect x="196" y="78" width="206" height="38" rx="3"></rect>
+        <rect x="462" y="22" width="188" height="50" rx="3" stroke="#2d6a3e" stroke-width="2"></rect>
+        <rect x="462" y="128" width="188" height="50" rx="3" stroke="#9c3327" stroke-width="2"></rect>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="11.5" fill="currentColor">
+        <text x="72" y="96" text-anchor="middle">metrics.json</text>
+        <text x="72" y="112" text-anchor="middle" font-size="10" opacity=".7">mape 0.0298</text>
+        <text x="299" y="46" text-anchor="middle">mape ≤ seuil_max (0.04)</text>
+        <text x="299" y="102" text-anchor="middle">mape &lt; persistance (0.0432)</text>
+      </g>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="12" text-anchor="middle">
+        <text x="556" y="42" fill="#2d6a3e" font-weight="600">les deux vraies</text>
+        <text x="556" y="60" fill="currentColor" font-size="10.5">register_model + alias @staging</text>
+        <text x="556" y="148" fill="#9c3327" font-weight="600">au moins une fausse</text>
+        <text x="556" y="166" fill="currentColor" font-size="10.5">sys.exit(1) → dvc repro échoue</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#fl3)">
+        <path d="M134 92 L166 92 L166 41 L192 41"></path>
+        <path d="M134 100 L166 100 L166 97 L192 97"></path>
+        <path d="M402 41 L430 41 L430 44 L458 44"></path>
+        <path d="M402 97 L430 97 L430 50 L458 50"></path>
+        <path d="M402 103 L430 103 L430 150 L458 150"></path>
+      </g>
+      <text x="430" y="122" font-family="IBM Plex Sans, sans-serif" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">ET</text>
+    </svg>
+    <figcaption>Le refus n'est pas un message dans un journal : c'est un code de sortie non nul, qui fait échouer la commande et bloquerait une chaîne d'intégration continue.</figcaption>
+  </figure>
+  <p>Le seuil a été <strong>recalibré de 0,12 à 0,04</strong>. La valeur 0,12 venait des données synthétiques de l'énoncé ; sur les vraies données, la persistance se trompe déjà de 4,32 %, donc un seuil à 12 % laissait passer n'importe quoi. Placé juste au-dessus du meilleur modèle et en dessous de la référence, il contraint réellement.</p>
+  <pre><b>$</b> dvc repro
+...
+validation : <i>ACCEPTE</i>  mape 0.0298  seuil 0.04  persistance 0.0432  -> version 2 @staging
+
+<i># avec seuil_max: 0.01 dans params.yaml</i>
+<b>$</b> dvc repro
+validation : <i>REFUSE</i>  mape 0.0298 &gt; seuil 0.01
+ERROR: failed to reproduce 'valider'</pre>
+  <p>Le refus est démontrable à la demande en abaissant <code>seuil_max</code> : c'est la preuve que la porte est fermée, et non simplement décorative.</p>
+</section>
+
+<section id="registre">
+  <h2><span class="n">09</span> Registre, alias et retour arrière</h2>
+  <p>Le modèle enregistré s'appelle <code>prevision-nuitees</code>. Deux versions y coexistent, chacune avec un alias qui dit à quoi elle sert. L'API ne demande jamais un numéro de version : elle charge <code>models:/prevision-nuitees@production</code>, et c'est le déplacement de l'alias qui change ce qu'elle sert, sans redéploiement.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Version</th><th>Algorithme</th><th class="num">MAPE</th><th>Alias</th></tr></thead>
+      <tbody>
+        <tr class="vedette"><td class="num">1</td><td>foret_aleatoire</td><td class="num">0.0318</td><td><span class="pastille p-ok">@production</span></td></tr>
+        <tr><td class="num">2</td><td>arbre_decision</td><td class="num">0.0298</td><td><span class="pastille p-neutre">@staging</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note lim">
+    <strong>Un retour arrière pour une vraie raison</strong>
+    <p>La version 2 a la meilleure MAPE, mais c'est un arbre de profondeur 2 dans lequel <strong>les 12 destinations de test tombent dans la même feuille</strong> : il prédit exactement la même croissance pour toutes. Le classement des destinations, donc le bulletin KNIME, devenait inutilisable. L'alias <code>@production</code> a été ramené sur la version 1 par <code>python src/promouvoir.py --version 1</code>. Le meilleur chiffre n'est pas toujours le bon modèle.</p>
+  </div>
+  <pre><b>$</b> python src/promouvoir.py --etat
+version 1 | MAPE 0.0318 | foret_aleatoire | alias ['production']
+version 2 | MAPE 0.0298 | arbre_decision  | alias ['staging']
+
+<b>$</b> python src/promouvoir.py            <i># @staging devient @production</i>
+<b>$</b> python src/promouvoir.py --version 1 <i># retour arrière immédiat</i></pre>
+</section>
+
+<section id="limites">
+  <h2><span class="n">10</span> Limites assumées</h2>
+  <p>Elles sont écrites dans le dépôt plutôt que passées sous silence : une partie du travail a consisté à mesurer ce que le modèle <em>ne</em> sait <em>pas</em> faire.</p>
+  <ul>
+    <li><strong>Le modèle ne hiérarchise pas les destinations.</strong> La corrélation entre croissance prévue et croissance réelle en 2019 est de <span class="num">0.03</span>, c'est-à-dire nulle. Les modèles captent la tendance moyenne du secteur, environ +4 % par an, pas un signal propre à chaque destination. Le classement de la route <code>/classement</code> est donc <strong>indicatif, pas prédictif</strong>.</li>
+    <li><strong>L'écart 0.0298 / 0.0318 n'est pas significatif</strong> sur 12 points de test. Annoncer un gagnant sur une telle différence serait abusif.</li>
+    <li><strong>L'algorithme a été choisi sur l'année de test</strong>, faute de données pour un jeu de validation séparé. C'est une limite réelle, énoncée comme telle. 2020 n'a en revanche jamais servi ni à entraîner ni à choisir.</li>
+    <li><strong>La dérive 2020 vaut <span class="num">3.05</span></strong>, soit 305 % d'erreur. Elle est mesurée et journalisée, mais ne bloque pas le gate : un modèle n'est pas mauvais parce que les frontières ont fermé. Elle alimentera la surveillance de la partie 3.</li>
+  </ul>
+</section>
+
+<section id="reproduire">
+  <h2><span class="n">11</span> Reproduire le projet</h2>
+  <p>Depuis un clone neuf, dans un environnement Python 3.12 :</p>
+  <pre><b>git</b> clone https://github.com/houssam-git/tourisme-maroc.git &amp;&amp; cd tourisme-maroc
+<b>python</b> -m venv .venv &amp;&amp; source .venv/bin/activate   <i># Windows : .\.venv\Scripts\Activate.ps1</i>
+<b>pip</b> install -r requirements.txt
+<b>mlflow</b> server --host 127.0.0.1 --port 5000 \
+       --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./mlartifacts
+<b>dvc</b> pull data/brut.dvc
+<b>python</b> -m pytest -q        <i># attendu : 20 passed</i>
+<b>dvc</b> repro                  <i># attendu : Data and pipelines are up to date.</i></pre>
+  <p>Pour reconstruire les deux versions du registre depuis zéro, il suffit de changer <code>entrainement.algorithme</code> dans <code>params.yaml</code> et de relancer <code>dvc repro -f</code> une fois par algorithme, puis de replacer l'alias sur la version 1. La procédure a été rejouée sur une base MLflow vierge et redonne exactement le même registre, aux mêmes chiffres.</p>
+  <div class="note">
+    <strong>Une dépendance à ne pas laisser flotter</strong>
+    <p>Dans <code>requirements.txt</code>, <code>opentelemetry</code> est figé en <strong>1.45.0</strong>. En 1.46.0, les arguments de <code>_logs.get_logger()</code> sont devenus keyword-only, ce que <code>fastapi</code> 0.165.1 ne respecte pas. Comme MLflow 3 tourne sur FastAPI, le serveur MLflow et l'API renvoient alors <strong>500 sur toutes leurs routes</strong>, sans message explicite. Les versions sont épinglées pour cette raison.</p>
+  </div>
+  <p>Un <code>.gitattributes</code> impose les fins de ligne LF à tout le dépôt : sans lui, Windows et macOS produisent des empreintes DVC différentes pour le même fichier, et <code>dvc repro</code> se relance sans raison d'une machine à l'autre.</p>
+</section>
+
+<section id="reste">
+  <h2><span class="n">12</span> Ce qu'il reste à faire</h2>
+  <p>Le socle est prêt et fusionné. Il manque la couche de service, qui consomme ce que le registre expose.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Livrable</th><th>Rôle</th><th>État sur <code>main</code></th></tr></thead>
+      <tbody>
+        <tr><td><code>api/main.py</code></td><td>5 routes : <code>/prevision</code>, <code>/classement</code>, <code>/simulation</code>, <code>/suivi</code>, <code>/health</code></td><td><span class="pastille p-att">absent</span></td></tr>
+        <tr><td><code>Dockerfile</code> et <code>docker-compose.yml</code></td><td>services <code>mlflow</code> (5000) et <code>api</code> (8000)</td><td><span class="pastille p-att">absent</span></td></tr>
+        <tr><td><code>.github/workflows/</code></td><td>intégration continue : tests puis <code>dvc repro</code></td><td><span class="pastille p-att">absent</span></td></tr>
+        <tr><td>Workflow KNIME</td><td>bulletin Excel des prévisions pour l'utilisateur métier</td><td><span class="pastille p-att">absent</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Les données dont l'API a besoin sont déjà journalisées avec le modèle, dans <code>donnees_service/</code> : <code>historique.csv</code>, <code>configuration.json</code> et <code>suivi.csv</code>. Les cinq routes ont été vérifiées comme ayant tout ce qu'il leur faut.</p>
+  <div class="note">
+    <strong>Un comportement à ne pas prendre pour un bug</strong>
+    <p>Dans <code>/simulation</code>, ajouter 5 000 lits <em>réduit</em> la prévision d'environ 10 800 nuitées. Ce n'est pas une erreur de code : le modèle a appris sur l'historique qu'une forte hausse de capacité accompagne une croissance des nuitées plus faible, le taux d'occupation baissant mécaniquement. Une corrélation apprise, pas une relation de cause à effet.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Rapport de synthèse &mdash; projet MLOps « Prévision des nuitées touristiques au Maroc », EMSI 5AISDR1. Chiffres relevés sur la branche <code>main</code> du dépôt, pipeline <code>dvc repro</code> à jour et 20 tests verts. Données publiques MTAESS sous licence ODbL.</p>
+</footer>
+
+</div>
+</body>
+</html>

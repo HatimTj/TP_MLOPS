@@ -1,0 +1,64 @@
+stages:
+  ingerer:
+    cmd: python src/ingerer.py
+    deps:
+      - src/ingerer.py
+      - src/variables.py
+      - data/brut
+    params:
+      - donnees
+    outs:
+      - data/interim/tourisme.csv
+
+  preparer:
+    cmd: python src/preparer.py
+    deps:
+      - src/preparer.py
+      - src/variables.py
+      - data/interim/tourisme.csv
+    params:
+      - preparation
+    outs:
+      - data/prepare
+
+  entrainer:
+    cmd: python src/entrainer.py
+    deps:
+      - src/entrainer.py
+      - src/modeles.py
+      - src/variables.py
+      - data/prepare
+    params:
+      - entrainement
+      - mlflow
+    outs:
+      - models/model.pkl
+      - reports/run.json:
+          cache: false
+
+  evaluer:
+    cmd: python src/evaluer.py
+    deps:
+      - src/evaluer.py
+      - models/model.pkl
+      - data/prepare
+      - reports/run.json
+    metrics:
+      - reports/metrics.json:
+          cache: false
+    plots:
+      - reports/evaluation.png:
+          cache: false
+
+  valider:
+    cmd: python src/valider.py
+    deps:
+      - src/valider.py
+      - reports/metrics.json
+      - reports/run.json
+    params:
+      - validation
+      - mlflow
+    outs:
+      - reports/decision.json:
+          cache: false

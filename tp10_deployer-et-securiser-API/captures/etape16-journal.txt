@@ -1,0 +1,16 @@
+=== TERMINAL 1 (brouillon) : la cle et le dossier client fuient dans le journal ===
+2026-11-19 16:29:57,896 INFO cle=admin donnees={'montant': 1800, 'anciennete': 30, 'freq_24h': 4, 'nuit': 1}
+INFO:     127.0.0.1:54294 - "POST /v1/predict HTTP/1.1" 200 OK
+2026-11-19 16:29:58,340 INFO cle=admin donnees={'montant': 'abc', 'anciennete': 30, 'freq_24h': 4, 'nuit': 1}
+INFO:     127.0.0.1:54297 - "POST /v1/predict HTTP/1.1" 500 Internal Server Error
+
+=== TERMINAL 2 (version securisee) : aucune donnee personnelle, les codes racontent l attaque ===
+2026-11-19 16:23:51,287 INFO prediction id=84cf0d66 version=1.0.0 proba=0.8899 duree_ms=104.2
+2026-11-19 16:24:32,468 INFO prediction id=02b39c88 version=1.0.0 proba=0.8899 duree_ms=64.8
+INFO:     127.0.0.1:54160 - "POST /v1/predict HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:54162 - "POST /v1/predict HTTP/1.1" 401 Unauthorized
+...
+401 (cles devinees)  : 14
+422 (donnees piegees): 7
+429 (debit anormal)  : 54
+lignes prediction (id/version/proba/duree, sans PII): 57

@@ -1,0 +1,8 @@
+{
+  "metrique": "mape",
+  "valeur": 0.0298,
+  "seuil_max": 0.04,
+  "persistance": 0.0432,
+  "statut": "accepte",
+  "version": 2
+}

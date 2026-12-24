@@ -1,0 +1,6 @@
+=== 1 processus ===
+$ python tests/charge.py http://localhost:8000/v1/predict 400 20
+400 requetes, 20 clients : 26 req/s, mediane 746.8 ms, p95 1000.5 ms
+=== 2 processus ===
+$ python tests/charge.py http://localhost:8000/v1/predict 400 20
+400 requetes, 20 clients : 36 req/s, mediane 546.4 ms, p95 964.8 ms

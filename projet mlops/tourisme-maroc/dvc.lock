@@ -1,0 +1,165 @@
+schema: '2.0'
+stages:
+  ingerer:
+    cmd: python src/ingerer.py
+    deps:
+    - path: data/brut
+      hash: md5
+      md5: a4a5cd984d974347f2be7c1c728e9c39.dir
+      size: 19189
+      nfiles: 2
+    - path: src/ingerer.py
+      hash: md5
+      md5: a2563e295160466d3d616922a8cb9b5d
+      size: 3425
+    - path: src/variables.py
+      hash: md5
+      md5: a196efc0267cfb138e6c772d8e923edc
+      size: 3425
+    params:
+      params.yaml:
+        donnees:
+          dossier_brut: data/brut
+          tableaux:
+            nuitees: nuitees_destination
+            lits: capacite_destination
+    outs:
+    - path: data/interim/tourisme.csv
+      hash: md5
+      md5: 013d1b1386e67487699eb0061305fc7e
+      size: 3201
+  preparer:
+    cmd: python src/preparer.py
+    deps:
+    - path: data/interim/tourisme.csv
+      hash: md5
+      md5: 013d1b1386e67487699eb0061305fc7e
+      size: 3201
+    - path: src/preparer.py
+      hash: md5
+      md5: 50e61d7765125d9b7d85ad0d90611c21
+      size: 1695
+    - path: src/variables.py
+      hash: md5
+      md5: a196efc0267cfb138e6c772d8e923edc
+      size: 3425
+    params:
+      params.yaml:
+        preparation:
+          annee_test: 2019
+          annee_derive: 2020
+    outs:
+    - path: data/prepare
+      hash: md5
+      md5: cbb66e2466eebbf080d27adc0b1f634d.dir
+      size: 22036
+      nfiles: 5
+  entrainer:
+    cmd: python src/entrainer.py
+    deps:
+    - path: data/prepare
+      hash: md5
+      md5: cbb66e2466eebbf080d27adc0b1f634d.dir
+      size: 22036
+      nfiles: 5
+    - path: src/entrainer.py
+      hash: md5
+      md5: 006d79bc3f51f961b427528a8fbe7e1b
+      size: 2358
+    - path: src/modeles.py
+      hash: md5
+      md5: d502b2bf5b1de51cc1f3be7f4d85d370
+      size: 1668
+    - path: src/variables.py
+      hash: md5
+      md5: a196efc0267cfb138e6c772d8e923edc
+      size: 3425
+    params:
+      params.yaml:
+        entrainement:
+          algorithme: arbre_decision
+          hyperparametres:
+            ridge:
+              alpha: 1.0
+            arbre_decision:
+              max_depth: 2
+              min_samples_leaf: 2
+            foret_aleatoire:
+              n_estimators: 300
+              max_depth: 4
+              min_samples_leaf: 1
+            hist_gradient_boosting:
+              max_iter: 150
+              learning_rate: 0.05
+              max_depth: 3
+              min_samples_leaf: 5
+        mlflow:
+          experience: tourisme-pipeline
+          modele: prevision-nuitees
+    outs:
+    - path: models/model.pkl
+      hash: md5
+      md5: bd06f89095a9c0d9559a4545670c1646
+      size: 1905
+    - path: reports/run.json
+      hash: md5
+      md5: 11ad3e01946836cdc403272ad1667b08
+      size: 145
+  evaluer:
+    cmd: python src/evaluer.py
+    deps:
+    - path: data/prepare
+      hash: md5
+      md5: cbb66e2466eebbf080d27adc0b1f634d.dir
+      size: 22036
+      nfiles: 5
+    - path: models/model.pkl
+      hash: md5
+      md5: bd06f89095a9c0d9559a4545670c1646
+      size: 1905
+    - path: reports/run.json
+      hash: md5
+      md5: 11ad3e01946836cdc403272ad1667b08
+      size: 145
+    - path: src/evaluer.py
+      hash: md5
+      md5: 1e3afeac6d003600857472bedcc4a395
+      size: 2997
+    outs:
+    - path: reports/evaluation.png
+      hash: md5
+      md5: 6de69fe369f263ff80f94c2b01720c91
+      size: 33857
+    - path: reports/metrics.json
+      hash: md5
+      md5: c972eb88a04fe32ba47f62b0b496b65d
+      size: 155
+  valider:
+    cmd: python src/valider.py
+    deps:
+    - path: reports/metrics.json
+      hash: md5
+      md5: c972eb88a04fe32ba47f62b0b496b65d
+      size: 155
+    - path: reports/run.json
+      hash: md5
+      md5: 11ad3e01946836cdc403272ad1667b08
+      size: 145
+    - path: src/valider.py
+      hash: md5
+      md5: 5db8e4aea257f818dbb32e3db977edb5
+      size: 2435
+    params:
+      params.yaml:
+        mlflow:
+          experience: tourisme-pipeline
+          modele: prevision-nuitees
+        validation:
+          metrique: mape
+          seuil_max: 0.04
+          battre_reference: true
+    outs:
+    - path: reports/decision.json
+      hash: md5
+      md5: 77546f7c26649db15f11b1706215e326
+      size: 129

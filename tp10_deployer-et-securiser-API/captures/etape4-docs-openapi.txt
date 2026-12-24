@@ -1,0 +1,7 @@
+$ curl -o /dev/null -w "%{http_code} %{content_type}" http://localhost:8000/docs
+200 text/html; charset=utf-8
+$ curl -s http://localhost:8000/openapi.json | routes
+GET /health GET /v1/model-info POST /v1/predict
+$ Try it out : montant = 0  ->
+422 Unprocessable Content
+{"detail":[{"type":"greater_than","loc":["body","montant"],"msg":"Input should be greater than 0","input":0,"ctx":{"gt":0.0}}]}

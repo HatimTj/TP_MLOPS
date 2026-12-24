@@ -1,0 +1,26 @@
+donnees:
+  dossier_brut: data/brut
+  tableaux:
+    nuitees: nuitees_destination
+    lits: capacite_destination
+
+preparation:
+  annee_test: 2019
+  annee_derive: 2020
+
+entrainement:
+  algorithme: arbre_decision
+  hyperparametres:
+    ridge: {alpha: 1.0}
+    arbre_decision: {max_depth: 2, min_samples_leaf: 2}
+    foret_aleatoire: {n_estimators: 300, max_depth: 4, min_samples_leaf: 1}
+    hist_gradient_boosting: {max_iter: 150, learning_rate: 0.05, max_depth: 3, min_samples_leaf: 5}
+
+validation:
+  metrique: mape
+  seuil_max: 0.04                  # recalibre sur les vraies donnees : un peu au-dessus de la MAPE du meilleur modele (0.0318) ET plus strict que la persistance (0.0432)
+  battre_reference: true
+
+mlflow:
+  experience: tourisme-pipeline
+  modele: prevision-nuitees

@@ -1,0 +1,10 @@
+$ CLE=$(cut -d= -f2 .env)
+$ python appel.py GET https://localhost:8443/health
+200 OK
+{"statut":"ok","modele_charge":true}
+$ python appel.py POST https://localhost:8443/v1/predict --cle $CLE
+200 OK
+{"fraude":true,"probabilite":0.8899,"version_modele":"1.0.0","id_requete":"84cf0d66"}
+$ python appel.py POST http://localhost:8001/v1/predict --cle admin
+200 OK
+{"fraude":true,"probabilite":0.8899}

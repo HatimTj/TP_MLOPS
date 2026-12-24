@@ -1,0 +1,8 @@
+$ docker rm -f mauvais securisee
+mauvais
+securisee
+$ docker rmi fraude-api:mauvais
+Untagged: fraude-api:mauvais
+Deleted: sha256:107ae0ce5bfc4ec930048f54a2489e042c9ef0c6e0d2af59b34cb642aae31f35
+Deleted: sha256:f6fafaae3b642ec989be62a644c5589bec09040bcecffba26c9af5d0c1aaae48
+Deleted: sha256:cf74acaa36754c4113f80c5c112f6cec97f59e77c09090902be603a19db083aa

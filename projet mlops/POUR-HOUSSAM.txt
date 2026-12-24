@@ -1,0 +1,190 @@
+=========================================================================
+  PARTIE 2 TERMINEE  -  DEMANDE DE FUSION
+  De : Hatim   /   Pour : Houssam
+  Projet : tourisme-maroc  -  branche "hatim"
+=========================================================================
+
+
+CE QUE JE TE DEMANDE
+--------------------
+Relire et fusionner la pull request "Partie Hatim : pipeline DVC, MLflow,
+quality gate et promotion" dans main.
+
+Lien : https://github.com/houssam-git/tourisme-maroc/pulls
+
+Des que c'est fusionne, je previens Saad pour qu'il demarre la partie 3.
+Tant que main n'a pas ta fusion, il clonerait un depot sans ma partie.
+
+
+-------------------------------------------------------------------------
+1. CE QUE J'AI AJOUTE  (10 fichiers)
+-------------------------------------------------------------------------
+
+  dvc.yaml              le pipeline en 5 etapes :
+                        ingerer -> preparer -> entrainer -> evaluer -> valider
+  dvc.lock              les empreintes qui rendent le pipeline reproductible
+
+  src/modeles.py        catalogue des 4 algorithmes. Ridge est enveloppe dans
+                        un imputer median car croissance_2 manque 12 fois sur
+                        60 ; les arbres acceptent les NaN nativement.
+  src/entrainer.py      ouvre le run MLflow, entraine, journalise le modele,
+                        les donnees de service et le commit git.
+                        Ecrit reports/run.json = le lien DVC <-> MLflow.
+  src/evaluer.py        MAPE et WAPE sur 2019, erreur de la persistance pour
+                        comparer, derive sur 2020, graphique evaluation.png.
+  src/valider.py        LE QUALITY GATE. Accepte -> version au registre +
+                        alias @staging. Refuse -> exit 1, donc dvc repro echoue.
+  src/comparer.py       les 4 algorithmes dans l'experience tourisme-exploration.
+  src/promouvoir.py     @staging -> @production, et retour arriere --version N.
+
+  reports/metrics.json  les metriques (non cachees par DVC, lisibles dans Git)
+  reports/decision.json la decision du gate et ses raisons
+  reports/run.json      run_id + model_uri
+  reports/evaluation.png reel vs prevu par destination
+
+
+-------------------------------------------------------------------------
+2. J'AI MODIFIE 4 DE TES FICHIERS  -  je te les signale un par un
+-------------------------------------------------------------------------
+
+  params.yaml
+    seuil_max : 0.12 -> 0.04
+    Le 0.12 venait des donnees synthetiques du document. Sur les vraies
+    donnees la persistance (la regle "N+1 = N") se trompe deja de 4,32 %.
+    Un seuil a 12 % ne protegeait donc rien du tout : n'importe quel modele
+    passait. Je l'ai place juste au-dessus de notre meilleur modele (3,18 %)
+    et en dessous de la persistance, pour qu'il contraigne reellement.
+    J'ai aussi regle les hyperparametres des 4 algorithmes.
+
+  requirements.txt   *** LE PLUS IMPORTANT POUR TOI ET POUR SAAD ***
+    J'ai fige :  fastapi==0.165.1
+                 opentelemetry-api==1.45.0
+                 opentelemetry-sdk==1.45.0
+                 opentelemetry-semantic-conventions==0.66b0
+    Pourquoi : en opentelemetry 1.46.0 les arguments de _logs.get_logger()
+    sont devenus keyword-only, ce que fastapi 0.165.1 ne suit pas. Comme
+    MLflow 3 tourne sur FastAPI, le serveur MLflow repond 500 sur TOUTES
+    ses routes, et l'API de Saad fera pareil. J'ai perdu du temps dessus,
+    donc : reinstalle avec  pip install -r requirements.txt  depuis cette
+    branche, sinon ton mlflow server ne demarrera plus correctement.
+
+  .gitignore
+    Ajout de .DS_Store (fichier invisible cree par macOS dans chaque dossier,
+    tu ne le vois pas sous Windows mais il polluerait le depot).
+    J'ai aussi ajoute le retour a la ligne final qui manquait : sans lui,
+    ma ligne se collait a la precedente et cassait la regle data/prepare/.
+
+  README.md
+    Ajout d'une section "Partie 2" : resultats des 4 algorithmes, seuil
+    recalibre, limites assumees, et la procedure pour Saad.
+
+
+-------------------------------------------------------------------------
+3. LES RESULTATS SUR TES DONNEES  (12 destinations, test 2019)
+-------------------------------------------------------------------------
+
+  modele                      MAPE      WAPE     verdict du quality gate
+  ------------------------------------------------------------------------
+  persistance (reference)    0.0432    0.0445    (c'est la reference)
+  ridge                      0.0543    0.0440    REFUSE
+  hist_gradient_boosting     0.0470    0.0342    REFUSE
+  foret_aleatoire   (v1)     0.0318    0.0184    ACCEPTE  -> @production
+  arbre_decision    (v2)     0.0298    0.0209    ACCEPTE  -> @staging
+
+  Deux algorithmes sur quatre sont battus par la regle triviale. C'est un
+  resultat honnete : entre 2012 et 2019 le tourisme marocain progressait tres
+  regulierement, donc "l'annee prochaine comme cette annee" est deja une
+  bonne prevision.
+
+  A savoir : la v2 a la meilleure MAPE, mais c'est un arbre a 3 feuilles dans
+  lequel les 12 destinations tombent au meme endroit -> il predit la meme
+  croissance pour toutes, et le classement (donc le bulletin KNIME de Saad)
+  devenait inutilisable. J'ai fait un retour arriere vers la v1 en deplacant
+  l'alias. C'est documente dans le README.
+
+
+-------------------------------------------------------------------------
+4. TA PARTIE : j'ai verifie, elle est nickel
+-------------------------------------------------------------------------
+
+  - J'ai compare les 216 valeurs de data/interim/tourisme.csv (108 lignes x
+    nuitees + lits) contre les cellules des 2 fichiers Excel : ZERO ecart.
+  - Aucune valeur manquante apres la fusion.
+  - Ton cas "Agadir+Taghazout" (fichier lits) contre "Agadir-Taghazout"
+    (fichier nuitees) est bien rattrape par ta fonction cle(). Bien vu.
+  - Ifrane est present dans les lits mais absent des nuitees : il est ecarte,
+    ce qui est le bon comportement (sans historique de nuitees on ne peut
+    rien predire). D'ou 12 destinations et non 13.
+  - Tes 20 tests pytest passent.
+  - Le decoupage chronologique est correct : aucun chevauchement train/test,
+    et 2020 n'est jamais dans le train.
+
+  Je n'ai touche a AUCUN de tes scripts : ingerer.py, preparer.py,
+  variables.py, telecharger.py, inspecter.py et tests/ sont intacts.
+
+
+-------------------------------------------------------------------------
+5. POUR RELIRE AVANT DE FUSIONNER  (5 minutes)
+-------------------------------------------------------------------------
+
+  git fetch origin
+  git checkout hatim
+  pip install -r requirements.txt        <- important, voir point 2
+  python -m pytest -q                    -> doit afficher : 20 passed
+  dvc pull data/brut.dvc
+  dvc repro                              -> "Data and pipelines are up to date."
+
+  ATTENTION : si tu vois
+      ERROR: failed to reproduce 'valider'
+  ce N'EST PAS une panne. C'est le quality gate qui refuse un modele. Lis la
+  ligne juste au-dessus :  validation : REFUSE -> ...
+  Pour le reproduire volontairement : mets seuil_max: 0.01 dans params.yaml
+  puis dvc repro. Remets 0.04 pour revenir a la normale.
+
+  Pour voir le registre (serveur MLflow lance) :
+      python src/promouvoir.py --etat
+  Tu dois voir :
+      version 1 | MAPE 0.0318 | foret_aleatoire | alias ['production']
+      version 2 | MAPE 0.0298 | arbre_decision  | alias ['staging']
+
+
+-------------------------------------------------------------------------
+6. DEUX DETAILS PRATIQUES
+-------------------------------------------------------------------------
+
+  DVC / Google Drive
+    J'ai depose dvcstore-tourisme-hatim.zip (125 Ko) dans le dossier Drive
+    partage. C'est mon dvc push : le modele et les CSV prepares.
+    Important pour Saad : il ne doit PAS telecharger le dossier files/
+    directement depuis le navigateur. Google ajoute une extension .xlsx aux
+    fichiers du cache DVC et dvc pull echoue avec
+    "failed to transfer ... No such file or directory".
+    Le ZIP, lui, preserve les noms exacts.
+
+  Historique Git
+    J'ai reecrit les messages de mes commits apres les avoir pousses, donc ma
+    branche a ete force-push. Si tu l'avais deja recuperee avant aujourd'hui :
+        git fetch origin && git reset --hard origin/hatim
+    Si tu ne l'as jamais clonee, il n'y a rien a faire.
+    main n'a pas ete touche.
+
+
+-------------------------------------------------------------------------
+7. CE QUI SE PASSE ENSUITE
+-------------------------------------------------------------------------
+
+  Toi      : Merge pull request
+  Moi      : je previens Saad
+  Saad     : clone main, reconstruit le registre avec deux dvc repro -f
+             (foret_aleatoire puis arbre_decision), puis
+             python src/promouvoir.py --version 1
+             Son API chargera models:/prevision-nuitees@production.
+
+  J'ai simule sa procedure en entier sur un serveur MLflow vierge : il
+  obtient exactement le meme registre, aux memes chiffres. Et j'ai verifie
+  que ses 5 routes (/prevision, /classement, /simulation, /suivi, /health)
+  ont bien toutes les donnees dont elles ont besoin.
+
+  Merci,
+  Hatim
+=========================================================================
