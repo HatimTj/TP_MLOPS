@@ -1,0 +1,6 @@
+# Ce depot ne contient que l'archive des comptes rendus et du travail des TP.
+# Tout le reste du dossier de travail est ignore.
+*
+!.gitignore
+!README.md
+!TP-MLOps-HATIM-TAJIMI.zip
